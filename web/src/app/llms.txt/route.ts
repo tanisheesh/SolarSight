@@ -1,4 +1,4 @@
-import { PAPER, PAPER_DOI_URL } from "@/data/paper";
+import { PAPER, PAPER_AUTHORS, PAPER_DOI_URL } from "@/data/paper";
 import { AREA_RESULTS, YIELD } from "@/data/study";
 import { formatEnergy, formatWhole } from "@/lib/format";
 import { CONTACT_EMAIL, DESCRIPTION, docUrl, REPO_URL, SITE_NAME, SITE_URL } from "@/lib/site";
@@ -38,7 +38,7 @@ ${AREAS}
 
 ## Source and author
 
-- [Published paper](${PAPER_DOI_URL}): ${PAPER.authors.join(", ")}, ${PAPER.shortJournal}, 2026
+- [Published paper](${PAPER_DOI_URL}): ${PAPER_AUTHORS.join(", ")}, ${PAPER.shortJournal}, 2026
 - [GitHub repository](${REPO_URL})
 - [Tanish Poddar](https://tanisheesh.in), ${CONTACT_EMAIL}
 - [Sponsor](https://github.com/sponsors/tanisheesh)

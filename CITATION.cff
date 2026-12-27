@@ -11,6 +11,7 @@ type: software
 authors:
   - family-names: "Maurya"
     given-names: "Palak"
+    orcid: "https://orcid.org/0009-0000-7733-2490"
   - family-names: "Poddar"
     given-names: "Tanish"
     email: "hi@tanisheesh.in"
@@ -34,6 +35,7 @@ preferred-citation:
   authors:
     - family-names: "Maurya"
       given-names: "Palak"
+      orcid: "https://orcid.org/0009-0000-7733-2490"
     - family-names: "Poddar"
       given-names: "Tanish"
       orcid: "https://orcid.org/0009-0008-3809-4192"

@@ -1,7 +1,11 @@
 export const PAPER = {
   title:
     "SolarSight- Solar Energy Potential Mapping using Satellite Imagery and Geospatial Analysis",
-  authors: ["Palak Maurya", "Tanish Poddar", "Vijayakumaran C"],
+  authors: [
+    { name: "Palak Maurya", orcid: "https://orcid.org/0009-0000-7733-2490" },
+    { name: "Tanish Poddar", orcid: "https://orcid.org/0009-0008-3809-4192" },
+    { name: "Vijayakumaran C", orcid: null },
+  ],
   journal: "International Scientific Journal of Engineering and Management",
   shortJournal: "ISJEM",
   volume: "05",
@@ -11,6 +15,7 @@ export const PAPER = {
   published: "2026-10",
 } as const;
 
+export const PAPER_AUTHORS = PAPER.authors.map(({ name }) => name);
 export const PAPER_DOI_URL = `https://doi.org/${PAPER.doi}`;
 
 export const PAPER_BIBTEX = `@article{solarsight_isjem_2026,

@@ -33,9 +33,10 @@ export const paperJsonLd = {
       issn: PAPER.issn,
     },
   },
-  author: PAPER.authors.map((name) =>
-    name === AUTHOR.name ? AUTHOR : { "@type": "Person", name },
-  ),
+  author: PAPER.authors.map(({ name, orcid }) => {
+    if (name === AUTHOR.name) return AUTHOR;
+    return { "@type": "Person", name, ...(orcid && { sameAs: [orcid] }) };
+  }),
 };
 
 export const homeJsonLd = {
@@ -64,6 +65,18 @@ export const homeJsonLd = {
       offers: { "@type": "Offer", price: "0", priceCurrency: "INR" },
       license: "https://www.gnu.org/licenses/gpl-3.0.html",
       sameAs: REPO_URL,
+      citation: PAPER_DOI_URL,
+      author: { "@id": AUTHOR_ID },
+    },
+    {
+      "@type": "SoftwareSourceCode",
+      "@id": `${SITE_URL}/#code`,
+      name: SITE_NAME,
+      description: DESCRIPTION,
+      codeRepository: REPO_URL,
+      programmingLanguage: ["Python", "TypeScript"],
+      license: "https://www.gnu.org/licenses/gpl-3.0.html",
+      targetProduct: { "@id": `${SITE_URL}/#app` },
       citation: PAPER_DOI_URL,
       author: { "@id": AUTHOR_ID },
     },

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { ButtonLink } from "@/components/ui/button-link";
 import { JsonLd } from "@/components/ui/json-ld";
 import { TextLink } from "@/components/ui/text-link";
-import { PAPER, PAPER_BIBTEX, PAPER_DOI_URL } from "@/data/paper";
+import { PAPER, PAPER_AUTHORS, PAPER_BIBTEX, PAPER_DOI_URL } from "@/data/paper";
 import { docUrl } from "@/lib/site";
 import { paperJsonLd } from "@/lib/structured-data";
 
@@ -14,7 +14,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/paper" },
   other: {
     citation_title: PAPER.title,
-    citation_author: [...PAPER.authors],
+    citation_author: PAPER_AUTHORS,
     citation_publication_date: "2026/10",
     citation_journal_title: PAPER.journal,
     citation_volume: PAPER.volume,
@@ -31,7 +31,19 @@ export default function PaperPage() {
       <h1 className="max-w-3xl text-3xl leading-tight font-semibold tracking-tight">
         {PAPER.title}
       </h1>
-      <p className="mt-4 text-quiet">{PAPER.authors.join(", ")}</p>
+      <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-quiet">
+        {PAPER.authors.map(({ name, orcid }) => (
+          <li key={name}>
+            {name}
+            {orcid && (
+              <>
+                {" "}
+                (<TextLink href={orcid}>ORCID</TextLink>)
+              </>
+            )}
+          </li>
+        ))}
+      </ul>
       <p className="mt-1 text-quiet">
         {PAPER.journal} ({PAPER.shortJournal}), volume {PAPER.volume}, issue {PAPER.issue},{" "}
         <time dateTime={PAPER.published}>October 2026</time>

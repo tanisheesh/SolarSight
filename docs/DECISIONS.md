@@ -8,7 +8,8 @@ Choices made while building the project, with the reason and what would change t
 ## ADR-01 — Rank roofs by yearly energy, and keep the published score next to it
 
 **Context:** The [ISJEM article](https://doi.org/10.55041/ISJEM08720) scores a place by sunlight (70%) and clear sky
-(30%). While building further, the study showed that within one neighbourhood both are nearly the same for every roof.
+(30%). While building further, the study showed that within one neighbourhood neither
+contains what differs most between roofs, their size.
 
 | Option | Verdict |
 |---|---|

@@ -3,7 +3,7 @@
     S = 0.7 * (I / I_max) + 0.3 * (1 - F_cloud)
 
 It is kept so that results can be compared. The ranking uses the yearly energy instead:
-within one neighbourhood, sunlight and clouds are almost the same for every roof.
+the score does not contain the size of a roof, which differs most within one neighbourhood.
 """
 
 import numpy as np

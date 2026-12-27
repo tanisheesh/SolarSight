@@ -14,7 +14,8 @@ Results of the study in [PROTOCOL.md](PROTOCOL.md), run on 2026-12-27 with the w
   (below 10% on average, no place above 20%), the two agree.
 - Two building maps of the same area lie 4 to 7 m apart. After moving one onto the other, up to ten times as many
   buildings can be matched.
-- Inside a neighbourhood, sunlight and clouds hardly differ between roofs. The energy of a roof follows its size.
+- Inside a neighbourhood, shade changes the sunlight of 90% of the roofs by less than a quarter, while their size differs far
+  more. The energy of a roof therefore follows its size.
 - The share of the roof that can hold panels matters more than every other assumption.
 
 ---
@@ -73,6 +74,17 @@ Rank correlation with yearly energy. 1 is the same order, 0 is no relation. The 
 | Ahmedabad, Navrangpura | 0.30 | 0.31 | 0.25 | 0.997 |
 | Jaipur, C-Scheme | 0.28 | 0.28 | 0.21 | 0.997 |
 
+How much the two parts of the score differ between roofs. The range holds the middle 90% of the roofs, and sunlight is
+relative to the median roof.
+
+| Area | Sunlight | Cloudy views |
+|---|---|---|
+| Kattankulathur | 0.77 to 1.00 | 58% to 83% |
+| Bengaluru, Indiranagar | 0.91 to 1.01 | 55% to 65% |
+| Ahmedabad, Navrangpura | 0.84 to 1.02 | 42% to 66% |
+| Jaipur, C-Scheme | 0.84 to 1.00 | 36% to 55% |
+
+The energy is computed from the area, so its close relation to the area is a property of the model and not a measurement.
 The score describes the conditions at a place. To choose between roofs that stand next to each other, the size and the
 shade of each roof are needed too, so SolarSight ranks by energy and shows the score beside it.
 

@@ -9,10 +9,11 @@ from typing import Any, Protocol
 
 import geopandas as gpd
 import numpy as np
+import pandas as pd
 import shapely
 
 from solarsight.buildings import inside, merge_footprints
-from solarsight.errors import InvalidAreaError, NoBuildingsError, SolarSightError
+from solarsight.errors import InvalidAreaError, NoBuildingsError, SolarSightError, SourceError
 from solarsight.models import (
     Analysis,
     BBox,
@@ -81,7 +82,7 @@ class _Answers:
     warnings: list[str]
     seconds: dict[str, float]
 
-    def optional[T](self, future: Future[T] | None, fallback: T, effect: str) -> T:
+    def optional[T, D](self, future: Future[T] | None, fallback: D, effect: str) -> T | D:
         if future is None:
             return fallback
         try:
@@ -127,8 +128,8 @@ def analyse(
     # Buildings just outside can still throw a shadow into the area.
     wide = bbox.padded(REACH_M)
     epsg = bbox.utm_epsg
-    height_grid = Grid.covering(_metric_bounds(wide, epsg), epsg, HEIGHT_SCALE_M)
-    sky_grid = Grid.covering(_metric_bounds(bbox.padded(30), epsg), epsg, SENTINEL_SCALE_M)
+    height_grid = Grid.covering(metric_bounds(wide, epsg), epsg, HEIGHT_SCALE_M)
+    sky_grid = Grid.covering(metric_bounds(bbox.padded(30), epsg), epsg, SENTINEL_SCALE_M)
 
     with ThreadPoolExecutor(max_workers=5) as pool:
 
@@ -147,11 +148,12 @@ def analyse(
                 "Google Earth Engine is not set up. Heights, shading and cloud data are missing."
             )
 
-    everything = merge_footprints(
-        answers.optional(mapped, [], "Buildings from this map are missing."),
-        answers.optional(detected, [], "Only buildings from OpenStreetMap are used."),
-        epsg,
-    )
+    on_map: list[Footprint] = answers.optional(mapped, [], "Its buildings are missing.")
+    seen: list[Footprint] = answers.optional(detected, [], "Only OpenStreetMap roofs are used.")
+    everything = merge_footprints(on_map, seen, epsg)
+    if everything.empty and isinstance(mapped.exception(), SolarSightError):
+        # An empty answer would wrongly say that there are no buildings here.
+        raise SourceError("Building maps", "no answer. Please try again in a few minutes")
     height_raster = answers.optional(heights, None, "Shading uses only heights from the map.")
     sky_layers = answers.optional(sky, None, "Cloud and vegetation data are missing.")
     solar = solar_year(weather.result(), latitude, longitude, panels)
@@ -160,7 +162,7 @@ def analyse(
     if height_raster is not None and len(everything):
         measured = height_raster.medians(everything.geometry.to_numpy())
         measured[measured < MIN_HEIGHT_M] = np.nan
-        everything["height_m"] = everything.height_m.fillna(gpd.pd.Series(measured))
+        everything["height_m"] = everything.height_m.fillna(pd.Series(measured))
     roofs = _roofs_in(everything, bbox)
     if roofs.empty:
         raise NoBuildingsError("No building was found in this area. Try a place with more roofs.")
@@ -205,7 +207,7 @@ def analyse(
     )
 
 
-def _metric_bounds(bbox: BBox, epsg: int) -> tuple[float, float, float, float]:
+def metric_bounds(bbox: BBox, epsg: int) -> tuple[float, float, float, float]:
     outline = gpd.GeoSeries([shapely.box(*bbox.as_tuple())], crs=4326).to_crs(epsg)
     west, south, east, north = outline.total_bounds
     return float(west), float(south), float(east), float(north)
@@ -246,7 +248,7 @@ def _solar_summary(solar: SolarYear) -> SolarSummary:
         plane_kwh_m2=round(solar.plane_kwh_m2, 1),
         tilt_degrees=solar.tilt,
         azimuth_degrees=solar.azimuth,
-        row_density=round(solar.row_density, 3),
+        row_density=round(solar.row_density, 5),
         yield_kwh_per_kw=round(solar.annual_kwh, 1),
         monthly_yield_kwh_per_kw=[round(float(value), 1) for value in solar.monthly_kwh],
         low_year_factor=round(solar.low_year_factor, 3),
@@ -283,7 +285,7 @@ COLUMNS: dict[str, int] = {
     "usable_area_m2": 1,
     "capacity_kw": 2,
     "annual_kwh": 0,
-    "yield_kwh_per_kw": 0,
+    "yield_kwh_per_kw": 1,
     "shading_loss": 4,
     "height_m": 1,
     "cloud_frequency": 3,

@@ -43,6 +43,11 @@ Written on 2026-12-27, before the study was run. It fixes the questions, places,
 - Q3: if the published score has a rank correlation below 0.5 with yearly energy in most areas, it does not rank roofs by how much they can produce.
 - Q4: "bright roofs are counted as clouds" needs a positive correlation in all four areas and a higher median on roofs than around them.
 
+## Changes after the first run
+
+- **2026-12-27, Q2:** the first run found very few buildings in both sources (Bengaluru 167 of 1,518). A check showed why: the two maps lie 4 to 7 m apart, because they were drawn on different aerial images. The pipeline now measures this shift and moves one map onto the other, so that a building is not counted twice. Q2 reports both numbers, before and after the shift. The other questions were run again with the corrected roofs, and their rules did not change.
+- **2026-12-27, Q1:** for Nairobi the atlas gives a best tilt of -1 degree. The model takes 0 there.
+
 ## What this study cannot show
 
 There are no measurements from real solar systems or site visits here. The Global Solar Atlas is a second model, not the truth, and both footprint sources can miss the same building.

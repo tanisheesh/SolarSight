@@ -1,0 +1,375 @@
+{
+  "date": "2026-12-27",
+  "weather_year": 2025,
+  "yield": {
+    "mean_error_percent": -0.7,
+    "mean_absolute_error_percent": 3.7,
+    "largest_absolute_error_percent": 9.7,
+    "places": [
+      {
+        "place": "Chennai",
+        "tilt": 14.0,
+        "model_kwh_per_kw": 1559.3,
+        "atlas_kwh_per_kw": 1544.8,
+        "difference_percent": 0.9,
+        "model_ghi": 1946.6,
+        "atlas_ghi": 1933.1,
+        "ghi_difference_percent": 0.7
+      },
+      {
+        "place": "Delhi",
+        "tilt": 26.0,
+        "model_kwh_per_kw": 1497.1,
+        "atlas_kwh_per_kw": 1466.0,
+        "difference_percent": 2.1,
+        "model_ghi": 1767.8,
+        "atlas_ghi": 1714.7,
+        "ghi_difference_percent": 3.1
+      },
+      {
+        "place": "Mumbai",
+        "tilt": 22.0,
+        "model_kwh_per_kw": 1573.6,
+        "atlas_kwh_per_kw": 1593.5,
+        "difference_percent": -1.2,
+        "model_ghi": 1911.2,
+        "atlas_ghi": 1910.4,
+        "ghi_difference_percent": 0.0
+      },
+      {
+        "place": "Bengaluru",
+        "tilt": 17.0,
+        "model_kwh_per_kw": 1610.7,
+        "atlas_kwh_per_kw": 1577.2,
+        "difference_percent": 2.1,
+        "model_ghi": 1980.1,
+        "atlas_ghi": 1927.8,
+        "ghi_difference_percent": 2.7
+      },
+      {
+        "place": "Kolkata",
+        "tilt": 22.0,
+        "model_kwh_per_kw": 1373.1,
+        "atlas_kwh_per_kw": 1407.8,
+        "difference_percent": -2.5,
+        "model_ghi": 1650.3,
+        "atlas_ghi": 1682.1,
+        "ghi_difference_percent": -1.9
+      },
+      {
+        "place": "Jaipur",
+        "tilt": 28.0,
+        "model_kwh_per_kw": 1676.8,
+        "atlas_kwh_per_kw": 1627.4,
+        "difference_percent": 3.0,
+        "model_ghi": 1956.7,
+        "atlas_ghi": 1882.5,
+        "ghi_difference_percent": 3.9
+      },
+      {
+        "place": "Guwahati",
+        "tilt": 26.0,
+        "model_kwh_per_kw": 1375.0,
+        "atlas_kwh_per_kw": 1398.5,
+        "difference_percent": -1.7,
+        "model_ghi": 1597.6,
+        "atlas_ghi": 1627.2,
+        "ghi_difference_percent": -1.8
+      },
+      {
+        "place": "Leh",
+        "tilt": 35.0,
+        "model_kwh_per_kw": 1797.5,
+        "atlas_kwh_per_kw": 1901.7,
+        "difference_percent": -5.5,
+        "model_ghi": 1861.4,
+        "atlas_ghi": 1959.2,
+        "ghi_difference_percent": -5.0
+      },
+      {
+        "place": "Nairobi",
+        "tilt": 0,
+        "model_kwh_per_kw": 1699.8,
+        "atlas_kwh_per_kw": 1549.2,
+        "difference_percent": 9.7,
+        "model_ghi": 2118.2,
+        "atlas_ghi": 1937.1,
+        "ghi_difference_percent": 9.3
+      },
+      {
+        "place": "Madrid",
+        "tilt": 35.0,
+        "model_kwh_per_kw": 1574.0,
+        "atlas_kwh_per_kw": 1655.3,
+        "difference_percent": -4.9,
+        "model_ghi": 1714.4,
+        "atlas_ghi": 1737.3,
+        "ghi_difference_percent": -1.3
+      },
+      {
+        "place": "Berlin",
+        "tilt": 37.0,
+        "model_kwh_per_kw": 969.9,
+        "atlas_kwh_per_kw": 1070.9,
+        "difference_percent": -9.4,
+        "model_ghi": 1039.5,
+        "atlas_ghi": 1071.3,
+        "ghi_difference_percent": -3.0
+      },
+      {
+        "place": "Phoenix",
+        "tilt": 32.0,
+        "model_kwh_per_kw": 1875.7,
+        "atlas_kwh_per_kw": 1894.9,
+        "difference_percent": -1.0,
+        "model_ghi": 2131.9,
+        "atlas_ghi": 2127.1,
+        "ghi_difference_percent": 0.2
+      }
+    ]
+  },
+  "areas": {
+    "Kattankulathur": {
+      "totals": {
+        "buildings": 438,
+        "roof_area_m2": 183101.4,
+        "usable_area_m2": 128171.0,
+        "panels": 64814,
+        "capacity_kw": 22684.9,
+        "annual_kwh": 34492780.0,
+        "shading_loss": 0.0251,
+        "without_height": 151
+      },
+      "yield_kwh_per_kw": 1559.6,
+      "footprints": {
+        "openstreetmap": 47,
+        "open_buildings": 512,
+        "shift_m": [
+          -2,
+          -5
+        ],
+        "as_published": {
+          "in_both": 16,
+          "median_absolute_difference_percent": 7.5,
+          "median_difference_percent": -7.4
+        },
+        "after_the_shift": {
+          "in_both": 21,
+          "median_absolute_difference_percent": 7.5,
+          "median_difference_percent": -6.3
+        }
+      },
+      "ranking": {
+        "roofs": 438,
+        "sunlight_p5_p95": [
+          0.772,
+          1.003
+        ],
+        "cloud_p5_p95": [
+          0.581,
+          0.828
+        ],
+        "area_vs_energy": 0.995,
+        "score_0.5_vs_energy": 0.145,
+        "score_0.7_vs_energy": 0.104,
+        "score_0.9_vs_energy": 0.007
+      },
+      "clouds": {
+        "roofs": 147,
+        "brightness_correlation": -0.154,
+        "cloudy_on_roofs": 0.663,
+        "cloudy_around": 0.663,
+        "median_difference": -0.012
+      }
+    },
+    "Bengaluru, Indiranagar": {
+      "totals": {
+        "buildings": 1616,
+        "roof_area_m2": 269930.0,
+        "usable_area_m2": 188951.0,
+        "panels": 94988,
+        "capacity_kw": 33245.8,
+        "annual_kwh": 52484134.0,
+        "shading_loss": 0.0203,
+        "without_height": 106
+      },
+      "yield_kwh_per_kw": 1611.4,
+      "footprints": {
+        "openstreetmap": 1518,
+        "open_buildings": 1823,
+        "shift_m": [
+          4,
+          2
+        ],
+        "as_published": {
+          "in_both": 167,
+          "median_absolute_difference_percent": 13.5,
+          "median_difference_percent": -7.5
+        },
+        "after_the_shift": {
+          "in_both": 754,
+          "median_absolute_difference_percent": 17.1,
+          "median_difference_percent": -1.4
+        }
+      },
+      "ranking": {
+        "roofs": 1616,
+        "sunlight_p5_p95": [
+          0.91,
+          1.007
+        ],
+        "cloud_p5_p95": [
+          0.545,
+          0.648
+        ],
+        "area_vs_energy": 0.998,
+        "score_0.5_vs_energy": -0.053,
+        "score_0.7_vs_energy": -0.017,
+        "score_0.9_vs_energy": 0.045
+      },
+      "clouds": {
+        "roofs": 450,
+        "brightness_correlation": -0.456,
+        "cloudy_on_roofs": 0.602,
+        "cloudy_around": 0.614,
+        "median_difference": -0.011
+      }
+    },
+    "Ahmedabad, Navrangpura": {
+      "totals": {
+        "buildings": 1010,
+        "roof_area_m2": 202940.1,
+        "usable_area_m2": 142058.1,
+        "panels": 61742,
+        "capacity_kw": 21609.7,
+        "annual_kwh": 34902183.0,
+        "shading_loss": 0.03,
+        "without_height": 101
+      },
+      "yield_kwh_per_kw": 1665.0,
+      "footprints": {
+        "openstreetmap": 491,
+        "open_buildings": 1202,
+        "shift_m": [
+          6,
+          2
+        ],
+        "as_published": {
+          "in_both": 37,
+          "median_absolute_difference_percent": 9.0,
+          "median_difference_percent": 5.9
+        },
+        "after_the_shift": {
+          "in_both": 364,
+          "median_absolute_difference_percent": 13.3,
+          "median_difference_percent": 7.2
+        }
+      },
+      "ranking": {
+        "roofs": 1010,
+        "sunlight_p5_p95": [
+          0.839,
+          1.015
+        ],
+        "cloud_p5_p95": [
+          0.423,
+          0.664
+        ],
+        "area_vs_energy": 0.997,
+        "score_0.5_vs_energy": 0.31,
+        "score_0.7_vs_energy": 0.3,
+        "score_0.9_vs_energy": 0.251
+      },
+      "clouds": {
+        "roofs": 410,
+        "brightness_correlation": -0.7,
+        "cloudy_on_roofs": 0.523,
+        "cloudy_around": 0.562,
+        "median_difference": -0.045
+      }
+    },
+    "Jaipur, C-Scheme": {
+      "totals": {
+        "buildings": 743,
+        "roof_area_m2": 183226.0,
+        "usable_area_m2": 128258.2,
+        "panels": 53449,
+        "capacity_kw": 18707.2,
+        "annual_kwh": 30677881.0,
+        "shading_loss": 0.016,
+        "without_height": 163
+      },
+      "yield_kwh_per_kw": 1666.6,
+      "footprints": {
+        "openstreetmap": 191,
+        "open_buildings": 1082,
+        "shift_m": [
+          7,
+          1
+        ],
+        "as_published": {
+          "in_both": 12,
+          "median_absolute_difference_percent": 23.9,
+          "median_difference_percent": -23.9
+        },
+        "after_the_shift": {
+          "in_both": 94,
+          "median_absolute_difference_percent": 20.0,
+          "median_difference_percent": -16.2
+        }
+      },
+      "ranking": {
+        "roofs": 743,
+        "sunlight_p5_p95": [
+          0.844,
+          1.005
+        ],
+        "cloud_p5_p95": [
+          0.357,
+          0.548
+        ],
+        "area_vs_energy": 0.997,
+        "score_0.5_vs_energy": 0.285,
+        "score_0.7_vs_energy": 0.278,
+        "score_0.9_vs_energy": 0.212
+      },
+      "clouds": {
+        "roofs": 240,
+        "brightness_correlation": -0.537,
+        "cloudy_on_roofs": 0.429,
+        "cloudy_around": 0.464,
+        "median_difference": -0.024
+      }
+    }
+  },
+  "assumptions": [
+    {
+      "assumption": "Usable part of the roof 0.5 / 0.8",
+      "change_percent": [
+        -28.7,
+        14.3
+      ]
+    },
+    {
+      "assumption": "System loss 0.16 / 0.08",
+      "change_percent": [
+        -5.3,
+        3.7
+      ]
+    },
+    {
+      "assumption": "Tilt 5 / 20 degrees",
+      "change_percent": [
+        7.9,
+        -5.6
+      ]
+    },
+    {
+      "assumption": "Heights 25 % lower / higher",
+      "change_percent": [
+        1.0,
+        -0.9
+      ]
+    }
+  ]
+}

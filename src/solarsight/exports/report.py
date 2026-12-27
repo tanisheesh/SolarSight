@@ -22,7 +22,8 @@ from solarsight.money import money
 
 INK, QUIET, LINE = "#231a10", "#6b5d4d", "#ddd3c6"
 AMBER = LinearSegmentedColormap.from_list("amber", ["#f6dcb4", "#d98a2b", "#6b2f05"])
-MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split()
+MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+CREDIT = "Buildings: OpenStreetMap (ODbL), Google Open Buildings. Sunlight: NASA POWER."
 PAGE = (8.27, 11.69)  # A4 in inches
 TOP_ROWS = 20
 
@@ -41,6 +42,7 @@ def summary_lines(analysis: Analysis, assumptions: MoneyAssumptions) -> list[tup
         ("Energy in a dim year (1 in 10)", f"{totals.annual_kwh * solar.low_year_factor:,.0f} kWh"),
         ("Yield without shade", f"{solar.yield_kwh_per_kw:,.0f} kWh per kW and year"),
         ("Lost to shade", f"{totals.shading_loss:.1%}"),
+        ("Roofs without height data (no shade)", f"{totals.without_height:,}"),
         ("Cost", f"INR {result.cost:,.0f}"),
         ("Payback", payback),
         ("CO2 avoided", f"{result.co2_tonnes_per_year:,.0f} t per year"),
@@ -118,17 +120,11 @@ def _draw_map(axes: Any, analysis: Analysis) -> None:
     axes.set_axis_off()
 
 
-def _credit() -> str:
-    return (
-        "Buildings: OpenStreetMap contributors (ODbL), Google Open Buildings. Sunlight: NASA POWER."
-    )
-
-
 def write_map(analysis: Analysis, path: Path, title: str) -> None:
     figure, axes = plt.subplots(figsize=(10, 8), layout="constrained")
     _draw_map(axes, analysis)
     axes.set_title(f"Solar energy per roof, {title}", color=INK, loc="left")
-    figure.text(0.01, 0.005, _credit(), color=QUIET, fontsize=7)
+    figure.text(0.01, 0.005, CREDIT, color=QUIET, fontsize=7)
     figure.savefig(path, dpi=200)
     plt.close(figure)
 
@@ -181,9 +177,15 @@ def _draw_table(axes: Any, analysis: Analysis, assumptions: MoneyAssumptions) ->
             cell.set_text_props(fontweight="bold")
 
 
+def _page() -> Any:
+    figure = plt.figure(figsize=PAGE)
+    figure.set_layout_engine("constrained", rect=(0.06, 0.04, 0.88, 0.92))
+    return figure
+
+
 def write_report(analysis: Analysis, assumptions: MoneyAssumptions, path: Path, title: str) -> None:
     with PdfPages(path) as pages:
-        figure = plt.figure(figsize=PAGE, layout="constrained")
+        figure = _page()
         grid = figure.add_gridspec(3, 2, height_ratios=[5, 2.6, 1.8])
         figure.suptitle(f"Rooftop solar report: {title}", color=INK, fontsize=15)
         _draw_map(figure.add_subplot(grid[0, :]), analysis)
@@ -195,7 +197,7 @@ def write_report(analysis: Analysis, assumptions: MoneyAssumptions, path: Path, 
         pages.savefig(figure)
         plt.close(figure)
 
-        figure = plt.figure(figsize=PAGE, layout="constrained")
+        figure = _page()
         grid = figure.add_gridspec(2, 1, height_ratios=[5, 2])
         _draw_table(figure.add_subplot(grid[0]), analysis, assumptions)
         notes = [
@@ -204,7 +206,7 @@ def write_report(analysis: Analysis, assumptions: MoneyAssumptions, path: Path, 
             "the usable part of the roof stands for them.",
             f"Made on {analysis.generated_on} with SolarSight.",
             *analysis.warnings,
-            _credit(),
+            CREDIT,
         ]
         axes = figure.add_subplot(grid[1])
         axes.set_axis_off()
@@ -214,7 +216,7 @@ def write_report(analysis: Analysis, assumptions: MoneyAssumptions, path: Path, 
         pages.infodict()["Title"] = f"Rooftop solar report: {title}"
 
 
-def yearly_curve(values: np.ndarray, path: Path, labels: tuple[str, str]) -> None:
+def equality_plot(values: np.ndarray, path: Path, labels: tuple[str, str]) -> None:
     """Scatter of two estimates of the same thing, with the line of equality."""
     figure, axes = plt.subplots(figsize=(5.5, 5.2), layout="constrained")
     low, high = values.min() * 0.95, values.max() * 1.05

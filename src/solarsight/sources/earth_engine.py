@@ -126,6 +126,17 @@ def fetch_heights(bbox: BBox, grid: Grid) -> Raster:
     return _pixels(image.mosaic().select("building_height").unmask(-9999), grid)["building_height"]
 
 
+def fetch_brightness(bbox: BBox, grid: Grid, year: int) -> Raster:
+    """Median blue light (band 2) that the surface reflects in the clearest scenes."""
+    scenes = (
+        ee.ImageCollection(SENTINEL2)
+        .filterBounds(_rectangle(bbox))
+        .filterDate(f"{year}-01-01", f"{year + 1}-01-01")
+        .filter(ee.Filter.lt("CLOUDY_PIXEL_PERCENTAGE", CLEAR_SCENE_PERCENT))
+    )
+    return _pixels(scenes.select("B2").median().unmask(-9999), grid)["B2"]
+
+
 def fetch_sky(bbox: BBox, grid: Grid, year: int) -> Sky:
     """Share of cloudy views per pixel (s2cloudless), and the NDVI of the clearest scenes."""
     area, start, end = _rectangle(bbox), f"{year}-01-01", f"{year + 1}-01-01"

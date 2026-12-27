@@ -47,8 +47,9 @@ class SolarYear:
 
 
 def default_tilt(latitude: float) -> float:
-    """About the latitude, but steep enough for rain to clean the panels."""
-    return float(round(min(max(abs(latitude), 10), 35)))
+    """About the latitude. At least 10 degrees, so that rain cleans the panels, and at most 20,
+    because steep rows on a flat roof catch the wind and shade each other."""
+    return float(round(min(max(abs(latitude), 10), 20)))
 
 
 def row_density(latitude: float, tilt: float) -> float:

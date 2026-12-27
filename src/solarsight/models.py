@@ -68,7 +68,7 @@ class PanelAssumptions(Frozen):
     module_watts: float = Field(350, ge=50, le=1000)
     module_area_m2: float = Field(1.7, ge=0.3, le=4)
     tilt_degrees: float | None = Field(None, ge=0, le=60)
-    # PVWatts assumes 14 % and counts 3 % shading in it. Shading is modelled here, so it is left out.
+    # PVWatts assumes 14 % with 3 % shading in it. Shading is modelled here, so it is left out.
     system_loss: Fraction = 0.113
     inverter_efficiency: Fraction = 0.96
     temperature_coefficient: float = Field(-0.0035, ge=-0.01, le=0)

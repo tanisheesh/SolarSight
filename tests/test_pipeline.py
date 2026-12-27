@@ -15,6 +15,7 @@ from solarsight.exports.tables import to_csv, to_kml
 from solarsight.models import Analysis, BBox, MoneyAssumptions
 from solarsight.pipeline import analyse
 from solarsight.settings import Settings
+from solarsight.study import compare_ranking
 
 
 def test_roofs_are_ranked_by_energy(town: Analysis) -> None:
@@ -97,6 +98,24 @@ def test_every_export_can_be_opened(town: Analysis, tmp_path: Path) -> None:
     book = openpyxl.load_workbook(tmp_path / "roofs.xlsx")
     assert book.sheetnames == ["Roofs", "Summary", "Assumptions"]
     assert book["Roofs"].max_row == 4
+
+
+def test_reports_work_without_heights_and_clouds(town: Analysis, tmp_path: Path) -> None:
+    assert town.sky is not None
+    sky = town.sky.model_copy(update={"cloud_frequency": None})
+    changed = town.model_copy(update={"sky": sky}, deep=True)
+    for feature in changed.buildings["features"]:
+        feature["properties"]["shading_loss"] = None
+    write_all(changed, MoneyAssumptions(), tmp_path, title="Town")
+    book = openpyxl.load_workbook(tmp_path / "roofs.xlsx")
+    assert not any("Cloudy" in str(row[0].value) for row in book["Summary"].rows)
+
+
+def test_ranking_is_also_given_for_roofs_with_a_height(settings: Settings) -> None:
+    analysis = analyse(TOWN, FakeSources(("heights",)), settings, today=TODAY)
+    ranking = compare_ranking(analysis)
+    assert ranking["roofs"] == 3
+    assert ranking["with_height"]["roofs"] == 2
 
 
 def test_names_cannot_run_as_formulas(town: Analysis) -> None:

@@ -172,7 +172,22 @@
         "area_vs_energy": 0.995,
         "score_0.5_vs_energy": 0.145,
         "score_0.7_vs_energy": 0.104,
-        "score_0.9_vs_energy": 0.007
+        "score_0.9_vs_energy": 0.007,
+        "with_height": {
+          "roofs": 287,
+          "sunlight_p5_p95": [
+            0.708,
+            1.019
+          ],
+          "cloud_p5_p95": [
+            0.57,
+            0.826
+          ],
+          "area_vs_energy": 0.995,
+          "score_0.5_vs_energy": 0.252,
+          "score_0.7_vs_energy": 0.272,
+          "score_0.9_vs_energy": 0.283
+        }
       },
       "clouds": {
         "roofs": 147,
@@ -225,7 +240,22 @@
         "area_vs_energy": 0.998,
         "score_0.5_vs_energy": -0.053,
         "score_0.7_vs_energy": -0.017,
-        "score_0.9_vs_energy": 0.045
+        "score_0.9_vs_energy": 0.045,
+        "with_height": {
+          "roofs": 1510,
+          "sunlight_p5_p95": [
+            0.908,
+            1.008
+          ],
+          "cloud_p5_p95": [
+            0.545,
+            0.648
+          ],
+          "area_vs_energy": 0.998,
+          "score_0.5_vs_energy": -0.062,
+          "score_0.7_vs_energy": -0.011,
+          "score_0.9_vs_energy": 0.074
+        }
       },
       "clouds": {
         "roofs": 450,
@@ -278,7 +308,22 @@
         "area_vs_energy": 0.997,
         "score_0.5_vs_energy": 0.31,
         "score_0.7_vs_energy": 0.3,
-        "score_0.9_vs_energy": 0.251
+        "score_0.9_vs_energy": 0.251,
+        "with_height": {
+          "roofs": 909,
+          "sunlight_p5_p95": [
+            0.832,
+            1.017
+          ],
+          "cloud_p5_p95": [
+            0.42,
+            0.659
+          ],
+          "area_vs_energy": 0.997,
+          "score_0.5_vs_energy": 0.367,
+          "score_0.7_vs_energy": 0.393,
+          "score_0.9_vs_energy": 0.406
+        }
       },
       "clouds": {
         "roofs": 410,
@@ -331,7 +376,22 @@
         "area_vs_energy": 0.997,
         "score_0.5_vs_energy": 0.285,
         "score_0.7_vs_energy": 0.278,
-        "score_0.9_vs_energy": 0.212
+        "score_0.9_vs_energy": 0.212,
+        "with_height": {
+          "roofs": 580,
+          "sunlight_p5_p95": [
+            0.808,
+            1.01
+          ],
+          "cloud_p5_p95": [
+            0.357,
+            0.524
+          ],
+          "area_vs_energy": 0.997,
+          "score_0.5_vs_energy": 0.333,
+          "score_0.7_vs_energy": 0.392,
+          "score_0.9_vs_energy": 0.442
+        }
       },
       "clouds": {
         "roofs": 240,

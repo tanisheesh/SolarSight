@@ -155,20 +155,34 @@ def _column(analysis: Analysis, name: str) -> Array:
 
 
 def compare_ranking(analysis: Analysis) -> dict[str, Any]:
-    """Q3: how much sunlight and clouds differ between roofs, and what the score ranks."""
-    cloud, energy = _column(analysis, "cloud_frequency"), _column(analysis, "annual_kwh")
-    loss = np.nan_to_num(_column(analysis, "shading_loss"))  # unknown is counted as no shade
-    known = np.isfinite(cloud)
-    sunlight = 1 - loss
+    """Q3: how much sunlight and clouds differ between roofs, and what the score ranks.
+
+    A roof without a height is counted without shade, as in the energy. The same numbers for the
+    roofs with a height show how much that matters.
+    """
+    has_cloud = np.isfinite(_column(analysis, "cloud_frequency"))
+    has_height = np.isfinite(_column(analysis, "shading_loss"))
+    return {
+        **_ranking(analysis, has_cloud),
+        "with_height": _ranking(analysis, has_cloud & has_height),
+    }
+
+
+def _ranking(analysis: Analysis, chosen: npt.NDArray[np.bool_]) -> dict[str, Any]:
+    cloud, energy, area, loss = (
+        _column(analysis, name)[chosen]
+        for name in ("cloud_frequency", "annual_kwh", "roof_area_m2", "shading_loss")
+    )
+    sunlight = 1 - np.nan_to_num(loss)
     result: dict[str, Any] = {
-        "roofs": int(known.sum()),
+        "roofs": len(energy),
         "sunlight_p5_p95": _range(sunlight / np.median(sunlight)),
-        "cloud_p5_p95": _range(cloud[known]),
-        "area_vs_energy": _rounded(rank_correlation(_column(analysis, "roof_area_m2"), energy)),
+        "cloud_p5_p95": _range(cloud),
+        "area_vs_energy": _rounded(rank_correlation(area, energy)),
     }
     for weight in (0.5, 0.7, 0.9):
-        score = paper_scores(sunlight[known], cloud[known], weight)
-        result[f"score_{weight}_vs_energy"] = _rounded(rank_correlation(score, energy[known]))
+        score = paper_scores(sunlight, cloud, weight)
+        result[f"score_{weight}_vs_energy"] = _rounded(rank_correlation(score, energy))
     return result
 
 

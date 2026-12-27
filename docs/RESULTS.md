@@ -14,7 +14,7 @@ Results of the study in [PROTOCOL.md](PROTOCOL.md), run on 2026-12-27 with the w
   (below 10% on average, no place above 20%), the two agree.
 - Two building maps of the same area lie 4 to 7 m apart. After moving one onto the other, up to ten times as many
   buildings can be matched.
-- Inside a neighbourhood, shade changes the sunlight of 90% of the roofs by less than a quarter, while their size differs far
+- Inside a neighbourhood, shade changes the sunlight of 90% of the roofs by less than a third, while their size differs far
   more. The energy of a roof therefore follows its size.
 - The share of the roof that can hold panels matters more than every other assumption.
 
@@ -83,6 +83,16 @@ relative to the median roof.
 | Bengaluru, Indiranagar | 0.91 to 1.01 | 55% to 65% |
 | Ahmedabad, Navrangpura | 0.84 to 1.02 | 42% to 66% |
 | Jaipur, C-Scheme | 0.84 to 1.00 | 36% to 55% |
+
+Roofs without a known height are counted without shade above, as in the energy. For the roofs with a height alone, the
+score comes closer to the energy, but stays below the limit of 0.5 from the protocol:
+
+| Area | Roofs with a height | Score, 0.7 | Score, 0.5 | Score, 0.9 | Sunlight |
+|---|---|---|---|---|---|
+| Kattankulathur | 287 | 0.27 | 0.25 | 0.28 | 0.71 to 1.02 |
+| Bengaluru, Indiranagar | 1,510 | −0.01 | −0.06 | 0.07 | 0.91 to 1.01 |
+| Ahmedabad, Navrangpura | 909 | 0.39 | 0.37 | 0.41 | 0.83 to 1.02 |
+| Jaipur, C-Scheme | 580 | 0.39 | 0.33 | 0.44 | 0.81 to 1.01 |
 
 The energy is computed from the area, so its close relation to the area is a property of the model and not a measurement.
 The score describes the conditions at a place. To choose between roofs that stand next to each other, the size and the

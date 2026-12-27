@@ -91,15 +91,12 @@ class _Answers:
             self.warnings.append(f"{error}. {effect}")
             return fallback
 
-    def timed[T](self, name: str, action: Callable[[], T]) -> Callable[[], T]:
-        def run() -> T:
-            start = time.perf_counter()
-            try:
-                return action()
-            finally:
-                self.seconds[name] = round(time.perf_counter() - start, 2)
-
-        return run
+    def timed[T](self, name: str, action: Callable[[], T]) -> T:
+        start = time.perf_counter()
+        try:
+            return action()
+        finally:
+            self.seconds[name] = round(time.perf_counter() - start, 2)
 
 
 def check_area(bbox: BBox, settings: Settings) -> None:
@@ -134,7 +131,7 @@ def analyse(
     with ThreadPoolExecutor(max_workers=5) as pool:
 
         def start[T](name: str, action: Callable[[], T]) -> Future[T]:
-            return pool.submit(answers.timed(name, action))
+            return pool.submit(answers.timed, name, action)
 
         weather = start("sunlight", lambda: sources.weather(latitude, longitude, year))
         mapped = start("map", lambda: sources.mapped(wide))

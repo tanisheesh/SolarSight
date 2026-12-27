@@ -84,11 +84,10 @@ class TooManyRequestsError(Exception):
         self.wait = wait
 
 
-def visitor(request: Request) -> str:
-    """Vercel overwrites this header, so a visitor cannot set it."""
-    return request.headers.get("x-vercel-forwarded-for") or (
-        request.client.host if request.client else "unknown"
-    )
+def visitor(request: Request, settings: Annotated[Settings, Depends(get_settings)]) -> str:
+    """Vercel overwrites this header, so a visitor cannot set it. On another host they could."""
+    address = request.headers.get("x-vercel-forwarded-for") if settings.vercel else None
+    return address or (request.client.host if request.client else "unknown")
 
 
 def _problem(status: int, message: str, headers: dict[str, str] | None = None) -> JSONResponse:
@@ -152,7 +151,7 @@ def health(settings: Annotated[Settings, Depends(get_settings)], response: Respo
     responses={**PROBLEMS, 404: {"model": Problem, "description": "No building in this area"}},
 )
 def analyze(
-    request: Request,
+    address: Annotated[str, Depends(visitor)],
     response: Response,
     settings: Annotated[Settings, Depends(get_settings)],
     sources: Annotated[Sources, Depends(get_sources)],
@@ -170,7 +169,7 @@ def analyze(
     except ValidationError as error:
         raise InvalidAreaError("West must be left of east, and south below north.") from error
     check_area(bbox, settings)
-    if wait := limit.seconds_to_wait(visitor(request)):
+    if wait := limit.seconds_to_wait(address):
         raise TooManyRequestsError(wait)
     panels = PanelAssumptions(usable_fraction=usable_fraction, tilt_degrees=tilt)
     analysis = analyse(bbox, sources, settings, panels)
@@ -181,14 +180,14 @@ def analyze(
 
 @app.get("/api/places", tags=["Places"], responses=PROBLEMS)
 def places(
-    request: Request,
+    address: Annotated[str, Depends(visitor)],
     response: Response,
     client: Annotated[JsonClient, Depends(get_client)],
     limit: Annotated[HourlyLimit, Depends(get_place_limit)],
     q: Annotated[str, Query(min_length=2, max_length=120)],
 ) -> list[Place]:
     """Find a place by its name (OpenStreetMap Nominatim)."""
-    if wait := limit.seconds_to_wait(visitor(request)):
+    if wait := limit.seconds_to_wait(address):
         raise TooManyRequestsError(wait)
     found = find_places(client, q)
     response.headers["Cache-Control"] = DAY_CACHE

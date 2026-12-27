@@ -1,4 +1,5 @@
 import json
+import traceback
 from pathlib import Path
 
 import httpx
@@ -7,11 +8,12 @@ import pytest
 from pydantic import SecretStr
 
 from solarsight.errors import SourceError
+from solarsight.models import BBox
 from solarsight.settings import Settings
 from solarsight.sources import earth_engine
 from solarsight.sources.http import JsonClient
 from solarsight.sources.nasa_power import HOURLY, last_full_year, parse_hours, parse_months
-from solarsight.sources.osm import parse_footprints, parse_height
+from solarsight.sources.osm import fetch_footprints, parse_footprints, parse_height
 
 RING = [(0, 0), (0, 4), (4, 4), (4, 0), (0, 0)]
 HOLE = [(1, 1), (1, 2), (2, 2), (2, 1), (1, 1)]
@@ -67,6 +69,16 @@ def test_relation_with_a_split_outline_keeps_its_courtyard() -> None:
 )
 def test_heights(tags: dict[str, str], height: float | None) -> None:
     assert parse_height(tags) == height
+
+
+def test_a_map_server_that_stops_halfway_is_replaced() -> None:
+    halfway = httpx.Response(200, json={"elements": [], "remark": "runtime error: timed out"})
+    whole = httpx.Response(200, json={"elements": [way(RING)]})
+    area = BBox(west=0, south=0, east=0.001, north=0.001)
+    assert len(fetch_footprints(client(halfway, whole), area)) == 1
+    for bad in (halfway, httpx.Response(200, json=[])):
+        with pytest.raises(SourceError, match="OpenStreetMap"):
+            fetch_footprints(client(bad, bad), area)
 
 
 def hourly(ghi: dict[str, float]) -> dict[str, object]:
@@ -139,6 +151,15 @@ def test_a_broken_key_is_never_repeated_in_the_error() -> None:
         settings.service_account()
     assert "SECRET" not in str(caught.value)
     assert "SECRET" not in repr(settings)
+
+
+@pytest.mark.parametrize("damaged", ["'{SECRET", "SECRET\0", "SECRET" * 200])
+def test_a_damaged_key_does_not_reach_a_log(damaged: str) -> None:
+    """Text that does not start like JSON is read as a path, and the error of a path names it."""
+    settings = Settings(_env_file=None, gee_service_account_key=damaged)
+    with pytest.raises(SourceError) as caught:
+        settings.service_account()
+    assert "SECRET" not in "".join(traceback.format_exception(caught.value))
 
 
 KEY = SecretStr('{"type": "service_account", "client_email": "a@example.org"}')

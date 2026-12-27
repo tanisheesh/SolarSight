@@ -1,13 +1,18 @@
 from collections.abc import Iterator
+from dataclasses import replace
 
 import httpx
+import numpy as np
 import pytest
 from conftest import TOWN, FakeSources
 from fastapi.testclient import TestClient
 
 from solarsight.api.app import app, get_client, get_limit, get_place_limit, get_sources
 from solarsight.api.limits import HourlyLimit
+from solarsight.models import BBox
+from solarsight.raster import Grid, Raster
 from solarsight.settings import Settings, get_settings
+from solarsight.sources.earth_engine import Sky
 from solarsight.sources.http import JsonClient
 
 AREA = {"west": TOWN.west, "south": TOWN.south, "east": TOWN.east, "north": TOWN.north}
@@ -15,13 +20,20 @@ KEY = "PRIVATE-KEY-TEXT"
 
 
 def use(
-    sources: FakeSources | None = None, allowed: int = 50, key: str = KEY, body: object = None
+    sources: FakeSources | None = None,
+    allowed: int = 50,
+    key: str = KEY,
+    body: object = None,
+    vercel: bool = False,
 ) -> None:
     transport = httpx.MockTransport(lambda _: httpx.Response(200, json=body))
     limit, place_limit = HourlyLimit(allowed), HourlyLimit(allowed)
     app.dependency_overrides = {
         get_settings: lambda: Settings(
-            _env_file=None, gee_project_id="secret-project", gee_service_account_key=key
+            _env_file=None,
+            gee_project_id="secret-project",
+            gee_service_account_key=key,
+            vercel=vercel,
         ),
         get_sources: lambda: sources or FakeSources(),
         get_limit: lambda: limit,
@@ -92,6 +104,31 @@ def test_limit(api: TestClient) -> None:
     blocked = api.get("/api/analyze", params=AREA)
     assert blocked.status_code == 429
     assert int(blocked.headers["retry-after"]) > 0
+
+
+@pytest.mark.parametrize(("vercel", "statuses"), [(True, [200, 200]), (False, [200, 429])])
+def test_the_address_header_counts_only_on_vercel(
+    api: TestClient, vercel: bool, statuses: list[int]
+) -> None:
+    use(allowed=1, vercel=vercel)
+    answers = [
+        api.get("/api/analyze", params=AREA, headers={"x-vercel-forwarded-for": address})
+        for address in ("192.0.2.1", "192.0.2.2")
+    ]
+    assert [answer.status_code for answer in answers] == statuses
+
+
+def test_a_sky_without_a_clear_view_is_still_an_answer(api: TestClient) -> None:
+    class Overcast(FakeSources):
+        def sky(self, bbox: BBox, grid: Grid, year: int) -> Sky:
+            sky = super().sky(bbox, grid, year)
+            return replace(sky, ndvi=Raster(grid, np.full_like(sky.ndvi.values, np.nan)))
+
+    use(Overcast())
+    answer = api.get("/api/analyze", params=AREA)
+    assert answer.status_code == 200
+    assert answer.json()["sky"]["ndvi"] is None
+    assert answer.json()["sky"]["cloud_frequency"] == 0.4
 
 
 def test_a_crash_shows_no_details(api: TestClient) -> None:

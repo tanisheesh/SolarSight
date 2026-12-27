@@ -47,15 +47,24 @@ def fetch_footprints(client: JsonClient, bbox: BBox) -> list[Footprint]:
 def _ask(client: JsonClient, query: str) -> Any:
     for server in SERVERS[:-1]:
         try:
-            return client.post_form(SOURCE, server, {"data": query})
+            return _complete(client.post_form(SOURCE, server, {"data": query}))
         except SourceError:
             continue
-    return client.post_form(SOURCE, SERVERS[-1], {"data": query})
+    return _complete(client.post_form(SOURCE, SERVERS[-1], {"data": query}))
 
 
-def parse_footprints(answer: Any) -> list[Footprint]:
+def _complete(answer: Any) -> dict[str, Any]:
+    """Overpass answers with status 200 and a remark when it stops halfway."""
+    if not isinstance(answer, dict) or not isinstance(answer.get("elements"), list):
+        raise SourceError(SOURCE, "the answer has no list of buildings")
+    if "error" in str(answer.get("remark", "")):
+        raise SourceError(SOURCE, "the server stopped before it was done")
+    return answer
+
+
+def parse_footprints(answer: dict[str, Any]) -> list[Footprint]:
     footprints = []
-    for element in answer.get("elements", []):
+    for element in answer["elements"]:
         tags = element.get("tags", {})
         if tags.get("building") in SKIPPED_TYPES:
             continue

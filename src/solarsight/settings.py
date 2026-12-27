@@ -24,6 +24,7 @@ class Settings(BaseSettings):
     max_area_km2: float = Field(1.0, gt=0, le=25)
     max_buildings: int = Field(2500, ge=1, le=5000)
     analyses_per_hour: int = Field(20, ge=1)
+    vercel: bool = False  # Vercel sets VERCEL=1
 
     @property
     def has_earth_engine(self) -> bool:
@@ -35,9 +36,10 @@ class Settings(BaseSettings):
         try:
             text = raw if raw.startswith("{") else Path(raw).read_text(encoding="utf-8")
             info = json.loads(text)
-        except (OSError, json.JSONDecodeError) as error:
+        except (OSError, ValueError):
+            # A failed read names its path, and that is the key itself when the text is damaged.
             reason = "the service account key cannot be read"
-            raise SourceError("Google Earth Engine", reason) from error
+            raise SourceError("Google Earth Engine", reason) from None
         if not isinstance(info, dict) or info.get("type") != "service_account":
             raise SourceError("Google Earth Engine", "the key is not a service account key")
         return info

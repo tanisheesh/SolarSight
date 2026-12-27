@@ -1,0 +1,117 @@
+import csv
+import io
+import json
+from pathlib import Path
+from xml.etree import ElementTree as ET
+
+import openpyxl
+import pytest
+from conftest import TODAY, TOWN, FakeSources
+
+from solarsight.cli import build_parser, main, parse_bbox
+from solarsight.errors import InvalidAreaError, NoBuildingsError, SourceError
+from solarsight.exports.files import FORMATS, write_all
+from solarsight.exports.tables import to_csv, to_kml
+from solarsight.models import Analysis, BBox, MoneyAssumptions
+from solarsight.pipeline import analyse
+from solarsight.settings import Settings
+
+
+def test_roofs_are_ranked_by_energy(town: Analysis) -> None:
+    rows = [feature["properties"] for feature in town.buildings["features"]]
+    assert [row["id"] for row in rows] == ["way/1", "way/2", "CODE+2"]
+    assert [row["rank"] for row in rows] == [1, 2, 3]
+    assert rows[0]["annual_kwh"] > rows[1]["annual_kwh"] > rows[2]["annual_kwh"]
+
+
+def test_each_roof_has_its_own_shade(town: Analysis) -> None:
+    """The first version gave every roof the same sunlight."""
+    school, tower, _ = (feature["properties"] for feature in town.buildings["features"])
+    assert school["shading_loss"] > 0.01
+    assert tower["shading_loss"] == 0
+    assert school["yield_kwh_per_kw"] < tower["yield_kwh_per_kw"]
+
+
+def test_totals_are_the_sum_of_the_roofs(town: Analysis) -> None:
+    rows = [feature["properties"] for feature in town.buildings["features"]]
+    assert town.totals.annual_kwh == pytest.approx(sum(r["annual_kwh"] for r in rows), abs=3)
+    assert town.totals.panels == sum(r["panels"] for r in rows)
+    assert town.totals.buildings == 3
+
+
+def test_clouds_do_not_change_the_energy(town: Analysis, settings: Settings) -> None:
+    """The sunlight was measured under the clouds. Taking them off again would count them twice."""
+    without = analyse(TOWN, FakeSources(("sky",)), settings, today=TODAY)
+    assert without.totals.annual_kwh == town.totals.annual_kwh
+    assert without.sky is None
+
+
+@pytest.mark.parametrize("broken", ["detected", "heights", "sky"])
+def test_a_missing_satellite_source_becomes_a_note(broken: str, settings: Settings) -> None:
+    result = analyse(TOWN, FakeSources((broken,)), settings, today=TODAY)
+    assert result.totals.buildings >= 2
+    assert len(result.warnings) == 1
+
+
+def test_no_sunlight_or_no_map_stops_the_analysis(settings: Settings) -> None:
+    with pytest.raises(SourceError, match="weather"):
+        analyse(TOWN, FakeSources(("weather",)), settings, today=TODAY)
+    with pytest.raises(SourceError, match="Building maps"):
+        analyse(TOWN, FakeSources(("mapped", "detected")), settings, today=TODAY)
+
+
+def test_empty_and_large_areas(settings: Settings) -> None:
+    empty = FakeSources()
+    empty.on_map, empty.seen = [], []
+    with pytest.raises(NoBuildingsError):
+        analyse(TOWN, empty, settings, today=TODAY)
+    with pytest.raises(InvalidAreaError, match="At most 1 km2"):
+        analyse(BBox(west=80, south=12, east=80.1, north=12.1), empty, settings)
+
+
+def test_works_without_earth_engine(settings: Settings) -> None:
+    sources = FakeSources()
+    sources.has_satellite = False
+    result = analyse(TOWN, sources, settings, today=TODAY)
+    assert result.footprint_sources == {"OpenStreetMap": 2}
+    assert "not set up" in result.warnings[0]
+
+
+def test_every_export_can_be_opened(town: Analysis, tmp_path: Path) -> None:
+    paths = write_all(town, MoneyAssumptions(), tmp_path, title="Town")
+    assert len(paths) == len(FORMATS)
+    assert (tmp_path / "map.png").read_bytes().startswith(b"\x89PNG")
+    assert (tmp_path / "report.pdf").read_bytes().startswith(b"%PDF")
+    assert len(json.loads((tmp_path / "roofs.geojson").read_text("utf-8"))["features"]) == 3
+    saved = Analysis.model_validate_json((tmp_path / "analysis.json").read_text("utf-8"))
+    assert saved.model_dump_json() == town.model_dump_json()
+    book = openpyxl.load_workbook(tmp_path / "roofs.xlsx")
+    assert book.sheetnames == ["Roofs", "Summary", "Assumptions"]
+    assert book["Roofs"].max_row == 4
+
+
+def test_names_cannot_run_as_formulas(town: Analysis) -> None:
+    names = [row["Name"] for row in csv.DictReader(io.StringIO(to_csv(town)))]
+    assert names == ["School", "'=Tower", ""]
+
+
+def test_kml_is_valid(town: Analysis) -> None:
+    marks = ET.fromstring(to_kml(town)).findall(".//{http://www.opengis.net/kml/2.2}Placemark")
+    assert len(marks) == 3
+
+
+def test_cli_input(capsys: pytest.CaptureFixture[str]) -> None:
+    assert parse_bbox("80.04,12.82,80.05,12.826").north == 12.826
+    with pytest.raises(SystemExit):
+        build_parser().parse_args(["run", "--bbox", "1,2,3", "--out", "x"])
+    assert main(["run", "--bbox", "80,12,81,13", "--out", "x"]) == 1
+    assert "km2" in capsys.readouterr().err
+
+
+def test_saved_demo_matches_the_study() -> None:
+    root = Path(__file__).parents[1]
+    saved = (root / "results/kattankulathur/analysis.json").read_text("utf-8")
+    assert (root / "web/public/demo/kattankulathur.json").read_text("utf-8") == saved
+    study = (root / "results/study.json").read_text("utf-8")
+    assert (root / "web/src/data/study.json").read_text("utf-8") == study
+    Analysis.model_validate_json(saved)

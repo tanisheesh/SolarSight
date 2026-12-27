@@ -1,0 +1,48 @@
+# ╔══════════════════════════════════════════════════════════════════════╗
+# ║  TANISH'S SETUP TOOLKIT · tanisheesh.in                              ║
+# ║  Citation metadata (GitHub "Cite this repository" + Zenodo).         ║
+# ║  Goes to: <repo>/CITATION.cff  (Research / Academic repos only)      ║
+# ╚══════════════════════════════════════════════════════════════════════╝
+
+cff-version: 1.2.0
+title: "SolarSight"
+message: "If you use SolarSight, please cite the article."
+type: software
+authors:
+  - family-names: "Maurya"
+    given-names: "Palak"
+  - family-names: "Poddar"
+    given-names: "Tanish"
+    email: "hi@tanisheesh.in"
+    orcid: "https://orcid.org/0009-0008-3809-4192"
+    website: "https://tanisheesh.in"
+  - name: "Vijayakumaran C"
+repository-code: "https://github.com/tanisheesh/SolarSight"
+url: "https://solarsight.tanisheesh.in"
+abstract: "Ranks the rooftops of a neighbourhood by the solar energy they can produce, from open satellite and map data."
+keywords:
+  - "rooftop solar"
+  - "remote sensing"
+  - "geospatial analysis"
+  - "google earth engine"
+license: GPL-3.0-or-later
+version: "1.0.0"
+date-released: "2026-12-27"
+preferred-citation:
+  type: article
+  title: "SolarSight- Solar Energy Potential Mapping using Satellite Imagery and Geospatial Analysis"
+  authors:
+    - family-names: "Maurya"
+      given-names: "Palak"
+    - family-names: "Poddar"
+      given-names: "Tanish"
+      orcid: "https://orcid.org/0009-0008-3809-4192"
+    - name: "Vijayakumaran C"
+  journal: "International Scientific Journal of Engineering and Management"
+  volume: 5
+  issue: 10
+  year: 2026
+  month: 10
+  issn: "2583-6129"
+  doi: "10.55041/ISJEM08720"
+  url: "https://doi.org/10.55041/ISJEM08720"

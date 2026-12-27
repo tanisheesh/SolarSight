@@ -1,124 +1,113 @@
-# Local Setup — Solar Sight
+# Local Setup — SolarSight
 
-> This guide is for running Solar Sight locally or deploying it to Streamlit Cloud.
+> **Just want to look?** The [live site](https://solarsight.tanisheesh.in) works without any setup.
 
 ---
 
 ## Prerequisites
 
-- Python 3.8+
-- A Google Earth Engine account with an active project (free for research use — register at [earthengine.google.com](https://earthengine.google.com))
-- A GEE service account JSON key **or** interactive GEE authentication
-- `conda` (recommended on Windows for geospatial dependencies)
+- [`uv`](https://docs.astral.sh/uv/). It installs Python 3.12 if needed.
+- For the website: Node.js 24 and [pnpm](https://pnpm.io).
+- Optional: a Google Earth Engine project. Without it, SolarSight uses OpenStreetMap roofs only, without
+  heights and clouds.
 
 ---
 
 ## 1. Clone and install
 
 ```bash
-git clone https://github.com/tanisheesh/solar-sight
-cd solar-sight
-```
-
-**Windows (recommended):** Install geospatial libraries via conda first, then pip:
-
-```bash
-conda install -c conda-forge gdal fiona rasterio geopandas shapely pyproj cartopy
-pip install -r requirements.txt
-```
-
-**Linux / macOS:**
-
-```bash
-pip install -r requirements.txt
-```
-
----
-
-## 2. Environment variables
-
-Copy `.env.example` to `.env` (or create `.env`) and fill in the values:
-
-```bash
+git clone https://github.com/tanisheesh/SolarSight
+cd SolarSight
+uv sync --all-extras
 cp .env.example .env
 ```
 
-| Variable | Where to get it |
-|---|---|
-| `GEE_PROJECT_ID` | [Google Cloud Console](https://console.cloud.google.com) → your GEE-enabled project → Project ID |
-| `GEE_SERVICE_ACCOUNT_KEY` | GEE Console → Service Accounts → create key → download JSON → save as `service-account-key.json` in project root |
-| `GOOGLE_MAPS_API_KEY` | Google Cloud Console → APIs & Services → Credentials → Create API key (Maps JavaScript API) |
+---
 
-Example `.env`:
+## 2. Google Earth Engine
 
-```
-GEE_PROJECT_ID=my-gee-project-id
-GEE_SERVICE_ACCOUNT_KEY=service-account-key.json
-GOOGLE_MAPS_API_KEY=your_maps_api_key_here
-```
+1. Create a project in the [Google Cloud console](https://console.cloud.google.com) and register it at
+   [code.earthengine.google.com](https://code.earthengine.google.com).
+2. Enable the Earth Engine API, create a service account with the role *Earth Engine Resource Viewer* and
+   *Service Usage Consumer*, and download a JSON key.
+3. Put the project ID and the path of the key into `.env`.
 
-> **Note:** `service-account-key.json` is gitignored. Never commit it.
-> If you do not have a service account key, the app will fall back to interactive GEE authentication (`ee.Authenticate()`) on first run.
+Never commit the key. `.gitignore` leaves out `.env` and `service-account-key.json`.
 
 ---
 
-## 3. Run locally
+## 3. Environment variables
 
-```bash
-streamlit run streamlit_app/app.py
-```
+| Variable | Required | Default | Purpose |
+|---|---|---|---|
+| `GEE_PROJECT_ID` | For satellite data | none | Google Cloud project |
+| `GEE_SERVICE_ACCOUNT_KEY` | For satellite data | none | Path of the key file, or its JSON text |
+| `HTTP_USER_AGENT` | No | a generic name | Sent to OpenStreetMap and NASA |
+| `MAX_AREA_KM2` | No | 1 | Largest area of one analysis |
+| `ANALYSES_PER_HOUR` | No | 20 | Per visitor of the API |
 
-Solar Sight will open at `http://localhost:8501`.
+The website reads its own from `web/.env.local`:
 
-To run the Kattankulathur pilot study reproducibility script directly (no Streamlit):
-
-```bash
-python run_kattankulathur.py
-```
-
-Outputs are written to `outputs/kattankulathur_<timestamp>/`.
-
----
-
-## 4. Deploying to Streamlit Cloud
-
-1. Push the repository to GitHub (ensure `service-account-key.json` and `.env` are gitignored).
-2. Connect the repo in [share.streamlit.io](https://share.streamlit.io).
-3. Set the following secrets in **App settings → Secrets**:
-
-```toml
-GEE_PROJECT_ID = "your-project-id"
-
-[gee_service_account_key]
-type = "service_account"
-project_id = "your-project-id"
-private_key_id = "..."
-private_key = "-----BEGIN RSA PRIVATE KEY-----\n..."
-client_email = "your-sa@your-project.iam.gserviceaccount.com"
-# ... remaining fields from the service account JSON
-```
-
-The `GEEAuthenticator` reads `st.secrets` automatically when running on Streamlit Cloud.
+| Variable | Required | Default | Purpose |
+|---|---|---|---|
+| `API_URL` | For local analyses | none | Address of the local API |
+| `NEXT_PUBLIC_APP_URL` | No | the live site | Address in links and the sitemap |
+| `INDEXNOW_KEY` | No | none | Served at `/indexnow-key.txt` |
 
 ---
 
-## 5. Running the test suite
+## 4. Run it
 
 ```bash
-pytest
+uv run uvicorn solarsight.api.app:app --port 8000   # API, first terminal
+
+cd web                                              # website, second terminal
+pnpm install
+echo "API_URL=http://127.0.0.1:8000" > .env.local
+pnpm dev                                            # http://localhost:3000
 ```
 
-For property-based tests with more examples (slower but more thorough):
-
-```bash
-pytest --hypothesis-seed=0
-```
+For the command line, see [USAGE.md](USAGE.md).
 
 ---
 
-## Known local-only limitations
+## 5. Checks
 
-- **GEE interactive auth** — If no service account key is present, `ee.Authenticate()` opens a browser window. This does not work headlessly (e.g., in Docker without a browser). Use a service account key for headless environments.
-- **Cartopy on Windows** — Cartopy requires compiled C extensions. If `pip install` fails, install via `conda install -c conda-forge cartopy`.
-- **Large study areas** — GEE free-tier export quotas apply. Very large bounding boxes (> ~100 km²) may hit quota limits or take > 10 minutes to process.
-- **GDAL on Windows** — GDAL wheel installation via pip can fail on Windows. The `conda` route in step 1 is strongly recommended.
+```bash
+uv run ruff format --check . && uv run ruff check . && uv run mypy && uv run pytest
+```
+
+In `web/`:
+
+```bash
+pnpm exec playwright install chromium   # once
+pnpm lint && pnpm format:check && pnpm typecheck && pnpm build && pnpm test && pnpm test:e2e
+```
+
+No test uses the network or a key.
+
+---
+
+## 6. Troubleshooting
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| `Google Earth Engine is not set up` | No project or key | Fill both variables in `.env` |
+| `Google Earth Engine: the request failed` | The project is not registered or a role is missing | Repeat step 2 |
+| `OpenStreetMap` in the warnings | Overpass is busy | Wait a minute and try again |
+| `At most 1 km2 can be analysed at once` | The area is too large | Choose a smaller one or raise `MAX_AREA_KM2` |
+| The local site shows an error for a new area | `API_URL` is missing or the API is not running | See step 4 |
+| `Executable doesn't exist` from Playwright | The browser is missing | `pnpm exec playwright install chromium` |
+
+---
+
+<div align="center">
+
+<h3>Tanish Poddar</h3>
+
+<a href="https://tanisheesh.in"><img src="https://img.shields.io/badge/Website-tanisheesh.in-111111?style=flat-square&logo=googlechrome&logoColor=white" alt="Website"></a>
+<a href="https://linkedin.com/in/tanisheesh"><img src="https://img.shields.io/badge/LinkedIn-tanisheesh-0A66C2?style=flat-square" alt="LinkedIn"></a>
+<a href="https://github.com/tanisheesh"><img src="https://img.shields.io/badge/GitHub-tanisheesh-181717?style=flat-square&logo=github&logoColor=white" alt="GitHub"></a>
+<a href="mailto:hi@tanisheesh.in"><img src="https://img.shields.io/badge/Email-hi%40tanisheesh.in-EA4335?style=flat-square&logo=gmail&logoColor=white" alt="Email"></a>
+
+</div>

@@ -1,0 +1,45 @@
+# Changelog
+
+All notable changes to **SolarSight** are documented here.
+
+This format is based on [Keep a Changelog](https://keepachangelog.com), and releases follow [Semantic Versioning](https://semver.org).
+
+---
+
+## [Unreleased]
+
+The version after the [ISJEM article](https://doi.org/10.55041/ISJEM08720). The code of the article is in the git tag
+[`paper-isjem-2026`](https://github.com/tanisheesh/SolarSight/tree/paper-isjem-2026).
+
+### Added
+
+- A website with a map, a ranking of all roofs, cost and payback, and downloads as CSV, GeoJSON and KML
+- An API with `/api/analyze`, `/api/places` and `/api/health`
+- A command line with `solarsight run` and `solarsight study`, with Excel, PNG and PDF output
+- Roofs from Google Open Buildings next to OpenStreetMap, with a correction of the shift between the two
+- Shade from the heights of the surrounding buildings
+- A study with a protocol, against the Global Solar Atlas at 12 places and for four areas in India
+- Tests for the model, the data sources, the API and the website
+
+### Changed
+
+- The energy model is new. It uses hourly sunlight from NASA POWER, the tilt and temperature of the panels and the space
+  between rows, so its numbers differ from those of the earlier version
+- Roofs are ranked by yearly energy. The score of the article is shown next to it
+
+### Removed
+
+- The Streamlit app
+
+---
+
+<div align="center">
+
+<h3>Tanish Poddar</h3>
+
+<a href="https://tanisheesh.in"><img src="https://img.shields.io/badge/Website-tanisheesh.in-111111?style=flat-square&logo=googlechrome&logoColor=white" alt="Website"></a>
+<a href="https://linkedin.com/in/tanisheesh"><img src="https://img.shields.io/badge/LinkedIn-tanisheesh-0A66C2?style=flat-square" alt="LinkedIn"></a>
+<a href="https://github.com/tanisheesh"><img src="https://img.shields.io/badge/GitHub-tanisheesh-181717?style=flat-square&logo=github&logoColor=white" alt="GitHub"></a>
+<a href="mailto:hi@tanisheesh.in"><img src="https://img.shields.io/badge/Email-hi%40tanisheesh.in-EA4335?style=flat-square&logo=gmail&logoColor=white" alt="Email"></a>
+
+</div>

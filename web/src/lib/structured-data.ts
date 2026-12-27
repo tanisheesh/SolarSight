@@ -1,0 +1,72 @@
+import { PAPER, PAPER_DOI_URL } from "@/data/paper";
+import { DESCRIPTION, REPO_URL, SITE_NAME, SITE_URL, VERSION } from "@/lib/site";
+
+const AUTHOR_ID = "https://tanisheesh.in/#person";
+
+const AUTHOR = {
+  "@type": "Person",
+  "@id": AUTHOR_ID,
+  name: "Tanish Poddar",
+  url: "https://tanisheesh.in",
+  sameAs: [
+    "https://github.com/tanisheesh",
+    "https://linkedin.com/in/tanisheesh",
+    "https://orcid.org/0009-0008-3809-4192",
+  ],
+};
+
+export const paperJsonLd = {
+  "@context": "https://schema.org",
+  "@type": "ScholarlyArticle",
+  headline: PAPER.title,
+  datePublished: PAPER.published,
+  identifier: PAPER_DOI_URL,
+  sameAs: PAPER_DOI_URL,
+  url: `${SITE_URL}/paper`,
+  isPartOf: {
+    "@type": "PublicationIssue",
+    issueNumber: PAPER.issue,
+    isPartOf: {
+      "@type": ["PublicationVolume", "Periodical"],
+      name: PAPER.journal,
+      volumeNumber: PAPER.volume,
+      issn: PAPER.issn,
+    },
+  },
+  author: PAPER.authors.map((name) =>
+    name === AUTHOR.name ? AUTHOR : { "@type": "Person", name },
+  ),
+};
+
+export const homeJsonLd = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "@id": `${SITE_URL}/#website`,
+      url: SITE_URL,
+      name: SITE_NAME,
+      description: DESCRIPTION,
+      inLanguage: "en",
+      publisher: { "@id": AUTHOR_ID },
+    },
+    {
+      "@type": "WebApplication",
+      "@id": `${SITE_URL}/#app`,
+      name: SITE_NAME,
+      url: SITE_URL,
+      description: DESCRIPTION,
+      applicationCategory: "UtilitiesApplication",
+      operatingSystem: "Any",
+      browserRequirements: "Requires JavaScript",
+      softwareVersion: VERSION,
+      isAccessibleForFree: true,
+      offers: { "@type": "Offer", price: "0", priceCurrency: "INR" },
+      license: "https://www.gnu.org/licenses/gpl-3.0.html",
+      sameAs: REPO_URL,
+      citation: PAPER_DOI_URL,
+      author: { "@id": AUTHOR_ID },
+    },
+    AUTHOR,
+  ],
+};

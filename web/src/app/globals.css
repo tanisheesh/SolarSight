@@ -1,0 +1,80 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: light dark;
+  --page: #fdfcfa;
+  --panel: #f6f2ec;
+  --line: #e0d8cc;
+  --ink: #231a10;
+  --quiet: #655848;
+  --accent: #b45309;
+  --accent-ink: #ffffff;
+  --ramp-low: #f3d3a2;
+  --ramp-middle: #d4852a;
+  --ramp-high: #6b2f05;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #15110c;
+    --panel: #201a13;
+    --line: #3a3025;
+    --ink: #f0e9df;
+    --quiet: #b9ab99;
+    --accent: #f2a23a;
+    --accent-ink: #231300;
+    --ramp-low: #5a3a17;
+    --ramp-middle: #c97a1e;
+    --ramp-high: #ffe2ad;
+  }
+}
+
+@theme inline {
+  --color-page: var(--page);
+  --color-panel: var(--panel);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-quiet: var(--quiet);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --font-sans: var(--font-instrument-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
+}
+
+@layer base {
+  html {
+    scroll-padding-top: 1.5rem;
+  }
+
+  body {
+    background: var(--page);
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  button {
+    cursor: pointer;
+  }
+}
+
+/* The same three colours as RAMPS in src/lib/layers.ts. */
+@utility ramp {
+  background: linear-gradient(to right, var(--ramp-low), var(--ramp-middle), var(--ramp-high));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}

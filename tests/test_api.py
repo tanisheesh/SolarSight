@@ -1,0 +1,127 @@
+from collections.abc import Iterator
+
+import httpx
+import pytest
+from conftest import TOWN, FakeSources
+from fastapi.testclient import TestClient
+
+from solarsight.api.app import app, get_client, get_limit, get_place_limit, get_sources
+from solarsight.api.limits import HourlyLimit
+from solarsight.settings import Settings, get_settings
+from solarsight.sources.http import JsonClient
+
+AREA = {"west": TOWN.west, "south": TOWN.south, "east": TOWN.east, "north": TOWN.north}
+KEY = "PRIVATE-KEY-TEXT"
+
+
+def use(
+    sources: FakeSources | None = None, allowed: int = 50, key: str = KEY, body: object = None
+) -> None:
+    transport = httpx.MockTransport(lambda _: httpx.Response(200, json=body))
+    limit, place_limit = HourlyLimit(allowed), HourlyLimit(allowed)
+    app.dependency_overrides = {
+        get_settings: lambda: Settings(
+            _env_file=None, gee_project_id="secret-project", gee_service_account_key=key
+        ),
+        get_sources: lambda: sources or FakeSources(),
+        get_limit: lambda: limit,
+        get_place_limit: lambda: place_limit,
+        get_client: lambda: JsonClient("test", 5, transport=transport, pause=0),
+    }
+
+
+@pytest.fixture
+def api() -> Iterator[TestClient]:
+    use()
+    with TestClient(app, raise_server_exceptions=False) as client:
+        yield client
+    app.dependency_overrides = {}
+
+
+def test_health(api: TestClient) -> None:
+    good = api.get("/api/health")
+    assert (good.status_code, good.json()["status"]) == (200, "ok")
+    assert "no-store" in good.headers["cache-control"]
+    use(key="")
+    bad = api.get("/api/health")
+    assert (bad.status_code, bad.json()["status"]) == (503, "degraded")
+
+
+def test_analysis(api: TestClient) -> None:
+    answer = api.get("/api/analyze", params=AREA)
+    assert answer.status_code == 200
+    assert answer.json()["totals"]["buildings"] == 3
+    assert "s-maxage" in answer.headers["cache-control"]
+
+
+def test_an_incomplete_analysis_is_not_cached(api: TestClient) -> None:
+    use(FakeSources(("heights",)))
+    assert api.get("/api/analyze", params=AREA).headers["cache-control"] == "no-store"
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"west": 90},
+        {"west": "x"},
+        {"north": 89},
+        {"east": 80.5},
+        {"usable_fraction": 2},
+        {"west": "nan"},
+    ],
+)
+def test_bad_input(api: TestClient, change: dict[str, object]) -> None:
+    answer = api.get("/api/analyze", params={**AREA, **change})
+    assert answer.status_code == 400
+    assert answer.json()["error"]
+
+
+def test_no_building_and_broken_source(api: TestClient) -> None:
+    empty = FakeSources()
+    empty.on_map, empty.seen = [], []
+    use(empty)
+    assert api.get("/api/analyze", params=AREA).status_code == 404
+    use(FakeSources(("weather",)))
+    assert api.get("/api/analyze", params=AREA).status_code == 502
+
+
+def test_limit(api: TestClient) -> None:
+    use(allowed=1)
+    assert api.get("/api/analyze", params=AREA).status_code == 200
+    blocked = api.get("/api/analyze", params=AREA)
+    assert blocked.status_code == 429
+    assert int(blocked.headers["retry-after"]) > 0
+
+
+def test_a_crash_shows_no_details(api: TestClient) -> None:
+    class Crashing(FakeSources):
+        def weather(self, latitude: float, longitude: float, year: int) -> object:  # type: ignore[override]
+            raise RuntimeError(KEY)
+
+    use(Crashing())
+    answer = api.get("/api/analyze", params=AREA)
+    assert answer.status_code == 500
+    assert KEY not in answer.text
+
+
+def test_places(api: TestClient) -> None:
+    use(body=[{"display_name": "Chennai, India", "lat": "13.08", "lon": "80.27", "x": 1}])
+    assert api.get("/api/places", params={"q": "chennai"}).json() == [
+        {"name": "Chennai, India", "latitude": 13.08, "longitude": 80.27}
+    ]
+    assert api.get("/api/places", params={"q": "c"}).status_code == 400
+
+
+def test_docs_list_the_routes(api: TestClient) -> None:
+    paths = api.get("/api/openapi.json").json()["paths"]
+    assert set(paths) == {"/api/health", "/api/analyze", "/api/places"}
+    assert api.get("/api/docs").status_code == 200
+
+
+def test_the_hour_moves_on() -> None:
+    now = [0.0]
+    limit = HourlyLimit(2, clock=lambda: now[0])
+    assert [limit.seconds_to_wait("a") for _ in range(3)] == [0, 0, 3601]
+    assert limit.seconds_to_wait("b") == 0
+    now[0] = 3600
+    assert limit.seconds_to_wait("a") == 0

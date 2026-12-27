@@ -1,0 +1,37 @@
+{
+  "title": "SolarSight: rooftop solar potential from open satellite and map data",
+  "description": "Finds the roofs in a neighbourhood from OpenStreetMap and Google Open Buildings, models sunlight, heat and shade for each of them, and ranks them by yearly energy. It comes with a study against the Global Solar Atlas at 12 places and with the results of four areas in India. The numbers are model estimates, not measurements.",
+  "upload_type": "software",
+  "access_right": "open",
+  "license": "GPL-3.0-or-later",
+  "creators": [
+    {
+      "name": "Maurya, Palak"
+    },
+    {
+      "name": "Poddar, Tanish",
+      "orcid": "0009-0008-3809-4192"
+    },
+    {
+      "name": "Vijayakumaran C"
+    }
+  ],
+  "keywords": [
+    "rooftop solar",
+    "remote sensing",
+    "geospatial analysis",
+    "google earth engine"
+  ],
+  "related_identifiers": [
+    {
+      "identifier": "https://github.com/tanisheesh/SolarSight",
+      "relation": "isSupplementTo",
+      "scheme": "url"
+    },
+    {
+      "identifier": "10.55041/ISJEM08720",
+      "relation": "isSupplementTo",
+      "scheme": "doi"
+    }
+  ]
+}

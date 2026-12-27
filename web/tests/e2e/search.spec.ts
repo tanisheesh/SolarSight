@@ -54,7 +54,12 @@ test("the preview image and the structured data are valid", async ({ page, reque
 
   const raw = await page.locator('script[type="application/ld+json"]').textContent();
   const types = (JSON.parse(raw ?? "") as { "@graph": { "@type": string }[] })["@graph"];
-  expect(types.map((entry) => entry["@type"])).toEqual(["WebSite", "WebApplication", "Person"]);
+  expect(types.map((entry) => entry["@type"])).toEqual([
+    "WebSite",
+    "WebApplication",
+    "SoftwareSourceCode",
+    "Person",
+  ]);
 });
 
 test("Google Scholar finds the paper with all authors", async ({ page }) => {

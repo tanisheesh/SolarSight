@@ -118,6 +118,17 @@ def test_ranking_is_also_given_for_roofs_with_a_height(settings: Settings) -> No
     assert ranking["with_height"]["roofs"] == 2
 
 
+@pytest.mark.parametrize("with_height", [0, 1])
+def test_ranking_with_hardly_any_height_can_be_saved(town: Analysis, with_height: int) -> None:
+    changed = town.model_copy(deep=True)
+    for feature in changed.buildings["features"][with_height:]:
+        feature["properties"]["shading_loss"] = None
+    ranking = compare_ranking(changed)
+    assert ranking["with_height"]["roofs"] == with_height
+    assert ranking["with_height"].get("score_0.7_vs_energy") is None
+    json.dumps(ranking, allow_nan=False)
+
+
 def test_names_cannot_run_as_formulas(town: Analysis) -> None:
     names = [row["Name"] for row in csv.DictReader(io.StringIO(to_csv(town)))]
     assert names == ["School", "'=Tower", ""]

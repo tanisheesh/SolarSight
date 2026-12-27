@@ -173,6 +173,8 @@ def _ranking(analysis: Analysis, chosen: npt.NDArray[np.bool_]) -> dict[str, Any
         _column(analysis, name)[chosen]
         for name in ("cloud_frequency", "annual_kwh", "roof_area_m2", "shading_loss")
     )
+    if not len(energy):
+        return {"roofs": 0}
     sunlight = 1 - np.nan_to_num(loss)
     result: dict[str, Any] = {
         "roofs": len(energy),
@@ -213,12 +215,12 @@ def compare_clouds(sources: SavedSources, analysis: Analysis) -> dict[str, Any]:
     }
 
 
-def _rounded(value: float) -> float:
-    return round(value, 3)
+def _rounded(value: float) -> float | None:
+    return round(value, 3) if np.isfinite(value) else None
 
 
 def _range(values: Array) -> list[float]:
-    return [_rounded(float(value)) for value in np.percentile(values, [5, 95])]
+    return [round(float(value), 3) for value in np.percentile(values, [5, 95])]
 
 
 def compare_assumptions(sources: SavedSources, settings: Settings) -> list[dict[str, Any]]:

@@ -113,6 +113,15 @@ def test_places(api: TestClient) -> None:
     assert api.get("/api/places", params={"q": "c"}).status_code == 400
 
 
+def test_places_with_the_same_name_are_listed_once(api: TestClient) -> None:
+    first = {"display_name": "Koregaon Park, Pune", "lat": "18.5366", "lon": "73.8933"}
+    second = {**first, "lat": "18.5390"}
+    use(body=[first, second, {**first, "display_name": "Pune, India"}])
+    places = api.get("/api/places", params={"q": "koregaon park"}).json()
+    assert [place["name"] for place in places] == ["Koregaon Park, Pune", "Pune, India"]
+    assert places[0]["latitude"] == 18.5366
+
+
 def test_docs_list_the_routes(api: TestClient) -> None:
     paths = api.get("/api/openapi.json").json()["paths"]
     assert set(paths) == {"/api/health", "/api/analyze", "/api/places"}

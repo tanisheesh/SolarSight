@@ -1,6 +1,8 @@
 """FastAPI application. Routes check the input and call the pipeline, nothing else."""
 
+import datetime
 import logging
+import time
 from functools import lru_cache
 from typing import Annotated, Any, Literal
 
@@ -20,6 +22,7 @@ from solarsight.sources.places import Place, find_places
 
 log = logging.getLogger("solarsight")
 
+STARTED = time.monotonic()
 DAY_CACHE = "public, max-age=3600, s-maxage=86400"
 
 app = FastAPI(
@@ -48,6 +51,8 @@ class Health(BaseModel):
     status: Literal["ok", "degraded"]
     service: str
     version: str
+    uptime_seconds: int
+    timestamp: datetime.datetime
     checks: dict[str, Literal["ok", "missing"]]
 
 
@@ -135,6 +140,8 @@ def health(settings: Annotated[Settings, Depends(get_settings)], response: Respo
         status="ok" if ready else "degraded",
         service="solarsight",
         version=__version__,
+        uptime_seconds=int(time.monotonic() - STARTED),
+        timestamp=datetime.datetime.now(datetime.UTC),
         checks={"app": "ok", "earth_engine_key": "ok" if ready else "missing"},
     )
 

@@ -42,6 +42,7 @@ def test_health(api: TestClient) -> None:
     good = api.get("/api/health")
     assert (good.status_code, good.json()["status"]) == (200, "ok")
     assert "no-store" in good.headers["cache-control"]
+    assert good.json()["uptime_seconds"] >= 0
     use(key="")
     bad = api.get("/api/health")
     assert (bad.status_code, bad.json()["status"]) == (503, "degraded")

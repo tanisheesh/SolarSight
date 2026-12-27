@@ -38,7 +38,7 @@ analyse OpenStreetMap roofs only.
 2. Run the scripts of the [setup toolkit](https://github.com/tanisheesh/setup-toolkit):
 
 ```powershell
-..\setup-toolkit\scripts\setup-vercel-project.ps1 -Project "solarsight" -RepoPath . -Framework "services" -Region "bom1" -FunctionTimeout 120
+..\setup-toolkit\scripts\setup-vercel-project.ps1 -Project "solarsight" -RepoPath . -Region "bom1" -FunctionTimeout 120
 ..\setup-toolkit\scripts\setup-subdomain.ps1 -Subdomain "solarsight" -Platform Vercel -VercelProject "solarsight"
 ..\setup-toolkit\scripts\setup-search-indexing.ps1 -SiteUrl "https://solarsight.tanisheesh.in"
 ```
@@ -66,7 +66,7 @@ Open the project on Vercel, choose the last good deployment and select *Instant 
 
 | Problem | What to do |
 |---|---|
-| The footer says that the service has a problem | Open `/api/health`. `earth_engine_key: missing` means a variable is not set |
+| The footer says "System Degraded" | Open `/api/health`. `earth_engine_key: missing` means a variable is not set |
 | Analyses have a warning about Earth Engine | Check the key and the quota in the Google Cloud console |
 | `Total bundle size exceeds the maximum` in a build | A new dependency is too large. The limit is 500 MB |
 | The Earth Engine key has leaked | Delete it in the Google Cloud console, create a new one, replace it on Vercel, deploy again |

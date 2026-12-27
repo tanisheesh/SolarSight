@@ -1,1 +1,0 @@
-"""Configuration management module for the Solar Energy Mapping System."""

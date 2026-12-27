@@ -43,11 +43,20 @@ class Sources(Protocol):
 
     has_satellite: bool
 
-    def mapped(self, bbox: BBox) -> list[Footprint]: ...
-    def detected(self, bbox: BBox) -> list[Footprint]: ...
-    def heights(self, bbox: BBox, grid: Grid) -> Raster: ...
-    def sky(self, bbox: BBox, grid: Grid, year: int) -> Sky: ...
-    def weather(self, latitude: float, longitude: float, year: int) -> Weather: ...
+    def mapped(self, bbox: BBox) -> list[Footprint]:
+        """Buildings that people have drawn in OpenStreetMap."""
+
+    def detected(self, bbox: BBox) -> list[Footprint]:
+        """Buildings that Google found in satellite images."""
+
+    def heights(self, bbox: BBox, grid: Grid) -> Raster:
+        """Building height in metres for each cell of the grid."""
+
+    def sky(self, bbox: BBox, grid: Grid, year: int) -> Sky:
+        """Clouds and greenness over one year."""
+
+    def weather(self, latitude: float, longitude: float, year: int) -> Weather:
+        """Sunlight, temperature and wind for each hour of one year."""
 
 
 class LiveSources:

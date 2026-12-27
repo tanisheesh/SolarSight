@@ -34,7 +34,7 @@ CLEAR_SCENE_PERCENT = 30
 MILLISECONDS_PER_DAY = 86_400_000
 
 _lock = threading.Lock()
-_ready_for = ""
+_connected: set[str] = set()
 
 
 @dataclass(frozen=True)
@@ -48,14 +48,13 @@ class Sky:
 
 def connect(settings: Settings) -> None:
     """Sign in once per process."""
-    global _ready_for
     with _lock:
-        if _ready_for == settings.gee_project_id:
+        if settings.gee_project_id in _connected:
             return
         key = settings.service_account()
         credentials = ee.ServiceAccountCredentials(key["client_email"], key_data=json.dumps(key))
         _call(lambda: ee.Initialize(credentials, project=settings.gee_project_id))
-        _ready_for = settings.gee_project_id
+        _connected.add(settings.gee_project_id)
 
 
 def _call[T](action: Callable[[], T]) -> T:

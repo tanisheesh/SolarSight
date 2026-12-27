@@ -4,9 +4,11 @@ from pathlib import Path
 import httpx
 import pandas as pd
 import pytest
+from pydantic import SecretStr
 
 from solarsight.errors import SourceError
 from solarsight.settings import Settings
+from solarsight.sources import earth_engine
 from solarsight.sources.http import JsonClient
 from solarsight.sources.nasa_power import HOURLY, last_full_year, parse_hours, parse_months
 from solarsight.sources.osm import parse_footprints, parse_height
@@ -137,3 +139,36 @@ def test_a_broken_key_is_never_repeated_in_the_error() -> None:
         settings.service_account()
     assert "SECRET" not in str(caught.value)
     assert "SECRET" not in repr(settings)
+
+
+KEY = SecretStr('{"type": "service_account", "client_email": "a@example.org"}')
+ENGINE = "solarsight.sources.earth_engine"
+
+
+def test_earth_engine_signs_in_once(monkeypatch: pytest.MonkeyPatch) -> None:
+    projects: list[str] = []
+    monkeypatch.setattr(f"{ENGINE}._connected", set())
+    monkeypatch.setattr(f"{ENGINE}.ee.ServiceAccountCredentials", lambda *_, **__: None)
+    monkeypatch.setattr(f"{ENGINE}.ee.Initialize", lambda _, project: projects.append(project))
+    settings = Settings(_env_file=None, gee_project_id="p", gee_service_account_key=KEY)
+    earth_engine.connect(settings)
+    earth_engine.connect(settings)
+    assert projects == ["p"]
+
+
+def test_a_failed_sign_in_is_tried_again(monkeypatch: pytest.MonkeyPatch) -> None:
+    attempts: list[str] = []
+
+    def refuse(_: object, project: str) -> None:
+        attempts.append(project)
+        raise OSError(f"no access to {project}")
+
+    monkeypatch.setattr(f"{ENGINE}._connected", set())
+    monkeypatch.setattr(f"{ENGINE}.ee.ServiceAccountCredentials", lambda *_, **__: None)
+    monkeypatch.setattr(f"{ENGINE}.ee.Initialize", refuse)
+    settings = Settings(_env_file=None, gee_project_id="secret-name", gee_service_account_key=KEY)
+    for _ in range(2):
+        with pytest.raises(SourceError) as failure:
+            earth_engine.connect(settings)
+        assert "secret-name" not in str(failure.value)
+    assert len(attempts) == 2

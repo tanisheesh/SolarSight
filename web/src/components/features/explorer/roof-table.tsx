@@ -61,7 +61,7 @@ export function RoofTable({ roofs, selectedId, onSelect }: RoofTableProps) {
                 <td className={NUMBER}>{formatWhole(roof.annual_kwh)}</td>
                 <td className={NUMBER}>{formatWhole(roof.capacity_kw)}</td>
                 <td className={NUMBER}>
-                  {roof.height_m === null ? "unknown" : formatPercent(roof.shading_loss)}
+                  {roof.shading_loss === null ? "unknown" : formatPercent(roof.shading_loss)}
                 </td>
                 <td className={`${NUMBER} pr-0 whitespace-nowrap`}>
                   {roof.payback === null ? "never" : `${roof.payback.toFixed(1)} y`}

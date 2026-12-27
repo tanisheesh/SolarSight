@@ -267,9 +267,14 @@ def _sky_summary(sky: Sky | None, year: int) -> SkySummary | None:
     return SkySummary(
         year=year,
         scenes=sky.scenes,
-        cloud_frequency=round(float(np.nanmedian(sky.cloud_frequency.values)), 3),
-        ndvi=round(float(np.nanmedian(sky.ndvi.values)), 3),
+        cloud_frequency=_median(sky.cloud_frequency),
+        ndvi=_median(sky.ndvi),
     )
+
+
+def _median(raster: Raster) -> float | None:
+    known = raster.values[np.isfinite(raster.values)]
+    return round(float(np.median(known)), 3) if known.size else None
 
 
 def _totals(roofs: gpd.GeoDataFrame) -> Totals:
@@ -314,6 +319,9 @@ def to_geojson(roofs: gpd.GeoDataFrame) -> dict[str, Any]:
         for column, digits in COLUMNS.items():
             value = float(row[column])
             properties[column] = round(value, digits) if np.isfinite(value) else None
+        if properties["height_m"] is None:
+            # Its energy is counted without shade, and that is not the same as a loss of zero.
+            properties["shading_loss"] = None
         geometry = shapely.geometry.mapping(outline)
         features.append({"type": "Feature", "properties": properties, "geometry": geometry})
     return {"type": "FeatureCollection", "features": features}

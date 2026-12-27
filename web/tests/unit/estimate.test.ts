@@ -47,7 +47,11 @@ describe("estimate", () => {
 
   it("sorts without changing the list", () => {
     const shade = sortRoofs(roofs, "shade").map((roof) => roof.shading_loss);
-    expect(shade).toEqual([...shade].sort((a, b) => a - b));
+    const known = shade.filter((loss) => loss !== null);
+    expect(known).toEqual([...known].sort((a, b) => a - b));
+    // A roof without a height is not the one with the least shade.
+    expect(shade.slice(known.length).every((loss) => loss === null)).toBe(true);
+    expect(shade.length - known.length).toBe(demo.totals.without_height);
     expect(roofs[0]?.rank).toBe(1);
   });
 });

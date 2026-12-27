@@ -101,8 +101,8 @@ class SolarSummary(Frozen):
 class SkySummary(Frozen):
     year: int
     scenes: int
-    cloud_frequency: float
-    ndvi: float
+    cloud_frequency: float | None
+    ndvi: float | None
 
 
 class Totals(Frozen):

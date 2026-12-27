@@ -19,7 +19,7 @@ export interface Roof {
   capacity_kw: number;
   annual_kwh: number;
   yield_kwh_per_kw: number;
-  shading_loss: number;
+  shading_loss: number | null;
   height_m: number | null;
   cloud_frequency: number | null;
   ndvi_nearby: number | null;
@@ -43,7 +43,7 @@ export interface Analysis {
     monthly_yield_kwh_per_kw: number[];
     low_year_factor: number;
   };
-  sky: { year: number; scenes: number; cloud_frequency: number; ndvi: number } | null;
+  sky: { year: number; scenes: number; cloud_frequency: number | null; ndvi: number | null } | null;
   totals: { buildings: number; without_height: number };
   footprint_sources: Record<string, number>;
   warnings: string[];

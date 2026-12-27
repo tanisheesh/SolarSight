@@ -157,7 +157,7 @@ def _column(analysis: Analysis, name: str) -> Array:
 def compare_ranking(analysis: Analysis) -> dict[str, Any]:
     """Q3: how much sunlight and clouds differ between roofs, and what the score ranks."""
     cloud, energy = _column(analysis, "cloud_frequency"), _column(analysis, "annual_kwh")
-    loss = _column(analysis, "shading_loss")
+    loss = np.nan_to_num(_column(analysis, "shading_loss"))  # unknown is counted as no shade
     known = np.isfinite(cloud)
     sunlight = 1 - loss
     result: dict[str, Any] = {
@@ -188,6 +188,8 @@ def compare_clouds(sources: SavedSources, analysis: Analysis) -> dict[str, Any]:
         clouds.medians(around),
         brightness.medians(shapes),
     )
+    if not all(np.isfinite(values).all() for values in (on_roof, beside, light)):
+        raise SolarSightError("Some roofs have no satellite value. The study needs all of them.")
     return {
         "roofs": len(shapes),
         "brightness_correlation": _rounded(rank_correlation(light, on_roof)),
@@ -273,7 +275,7 @@ def run_study(folder: Path, settings: Settings, client: JsonClient) -> None:
         "areas": areas,
         "assumptions": compare_assumptions(saved[CASE], settings),
     }
-    text = json.dumps(study, indent=2, ensure_ascii=False) + "\n"
+    text = json.dumps(study, indent=2, ensure_ascii=False, allow_nan=False) + "\n"
     (folder / "study.json").write_text(text, encoding="utf-8", newline="\n")
     pairs = np.array([[row["atlas_kwh_per_kw"], row["model_kwh_per_kw"]] for row in yields])
     labels = ("Global Solar Atlas (kWh per kW and year)", "SolarSight (kWh per kW and year)")

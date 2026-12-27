@@ -32,6 +32,15 @@ def test_each_roof_has_its_own_shade(town: Analysis) -> None:
     assert school["yield_kwh_per_kw"] < tower["yield_kwh_per_kw"]
 
 
+def test_shade_is_unknown_without_a_height(settings: Settings) -> None:
+    result = analyse(TOWN, FakeSources(("heights",)), settings, today=TODAY)
+    rows = {row["properties"]["id"]: row["properties"] for row in result.buildings["features"]}
+    assert rows["CODE+2"]["height_m"] is None
+    assert rows["CODE+2"]["shading_loss"] is None
+    assert rows["way/1"]["shading_loss"] > 0.01
+    assert result.totals.without_height == 1
+
+
 def test_totals_are_the_sum_of_the_roofs(town: Analysis) -> None:
     rows = [feature["properties"] for feature in town.buildings["features"]]
     assert town.totals.annual_kwh == pytest.approx(sum(r["annual_kwh"] for r in rows), abs=3)

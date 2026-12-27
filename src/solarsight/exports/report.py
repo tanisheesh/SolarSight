@@ -158,7 +158,7 @@ def _draw_table(axes: Any, analysis: Analysis, assumptions: MoneyAssumptions) ->
                 f"{row['roof_area_m2']:,.0f}",
                 f"{row['capacity_kw']:,.1f}",
                 f"{row['annual_kwh']:,.0f}",
-                f"{row['shading_loss']:.1%}",
+                "unknown" if row["shading_loss"] is None else f"{row['shading_loss']:.1%}",
                 "never" if payback is None else f"{payback:.1f}",
             ]
         )

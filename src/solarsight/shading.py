@@ -22,7 +22,11 @@ PAIRS_AT_ONCE = 4000
 def shading_losses(
     roofs: Shapes, roof_heights: Array, obstacles: Shapes, obstacle_heights: Array, year: SolarYear
 ) -> Array:
-    """Share of the yearly energy that is lost, per roof. Unknown heights count as no obstacle."""
+    """Share of the yearly energy that is lost, per roof.
+
+    All shapes are in metres, in the same projection. An unknown height counts as no obstacle, and
+    a roof without a height loses nothing here. The caller marks such a roof as unknown.
+    """
     points, owner = roof_points(roofs)
     horizon = horizon_angles(points, roof_heights[owner], obstacles, obstacle_heights)
     lost = lost_energy(horizon, year) / year.annual_kwh

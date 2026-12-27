@@ -47,7 +47,7 @@ export function RoofDetail({ roof, count, onClose }: RoofDetailProps) {
             },
             {
               name: "Lost to shade",
-              value: roof.height_m === null ? "unknown" : formatPercent(roof.shading_loss),
+              value: roof.shading_loss === null ? "unknown" : formatPercent(roof.shading_loss),
             },
             {
               name: "Building height",

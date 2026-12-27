@@ -82,7 +82,7 @@ export function sumUp(roofs: readonly Estimate[], assumptions: Assumptions): Tot
     panels += roof.panels;
     capacityKw += roof.capacity_kw;
     annualKwh += roof.annual_kwh;
-    unshaded += roof.annual_kwh / (1 - roof.shading_loss);
+    unshaded += roof.annual_kwh / (1 - (roof.shading_loss ?? 0));
   }
   return {
     roofs: roofs.length,
@@ -109,7 +109,8 @@ export function sortRoofs(roofs: readonly Estimate[], sort: Sort): Estimate[] {
       (a.payback ?? Infinity) === (b.payback ?? Infinity)
         ? byEnergy(a, b)
         : (a.payback ?? Infinity) - (b.payback ?? Infinity),
-    shade: (a: Estimate, b: Estimate) => a.shading_loss - b.shading_loss || byEnergy(a, b),
+    shade: (a: Estimate, b: Estimate) =>
+      (a.shading_loss ?? 1) - (b.shading_loss ?? 1) || byEnergy(a, b),
   }[sort];
   return [...roofs].sort(compare);
 }

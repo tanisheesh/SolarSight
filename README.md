@@ -1,50 +1,83 @@
 <p align="center">
-  <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 24 24"
-       fill="none" stroke="#F59E0B" stroke-width="1.5"
-       stroke-linecap="round" stroke-linejoin="round">
-    <circle cx="12" cy="12" r="4"/>
-    <path d="M12 2v2"/>
-    <path d="M12 20v2"/>
-    <path d="m4.93 4.93 1.41 1.41"/>
-    <path d="m17.66 17.66 1.41 1.41"/>
-    <path d="M2 12h2"/>
-    <path d="M20 12h2"/>
-    <path d="m6.34 17.66-1.41 1.41"/>
-    <path d="m19.07 4.93-1.41 1.41"/>
-  </svg>
+  <img src="docs/assets/logo.svg" width="64" height="64" alt="SolarSight logo">
 </p>
 
-<h1 align="center">Solar Sight</h1>
+<h1 align="center">SolarSight</h1>
 
 <p align="center">
-  <strong>Rooftop solar energy potential mapping via satellite imagery and geospatial intelligence.</strong>
+  <strong>Find the rooftops of a neighbourhood that can produce the most solar energy</strong>
 </p>
 
 <p align="center">
+  <a href="https://solarsight.tanisheesh.in"><strong>Live site</strong></a> ·
+  <a href="docs/RESULTS.md">Results</a> ·
+  <a href="https://solarsight.tanisheesh.in/api-docs">API Docs</a> ·
+  <a href="docs/USAGE.md">Usage</a> ·
+  <a href="docs/ARCHITECTURE.md">Architecture</a> ·
+  <a href="docs/SETUP.md">Setup</a> ·
+  <a href="docs/DECISIONS.md">Decisions</a> ·
+  <a href="https://solarsight.tanisheesh.in/paper">Paper</a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/tanisheesh/SolarSight/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/tanisheesh/SolarSight/ci.yml?branch=main&style=flat-square&logo=githubactions&logoColor=white&label=CI" alt="CI"></a>
+  <a href="https://github.com/tanisheesh/SolarSight/actions/workflows/codeql.yml"><img src="https://img.shields.io/github/actions/workflow/status/tanisheesh/SolarSight/codeql.yml?branch=main&style=flat-square&logo=github&logoColor=white&label=CodeQL" alt="CodeQL"></a>
   <img src="https://img.shields.io/badge/Python-3776AB?style=flat-square&logo=python&logoColor=white" alt="Python">
-  <img src="https://img.shields.io/badge/Streamlit-FF4B4B?style=flat-square&logo=streamlit&logoColor=white" alt="Streamlit">
-  <img src="https://img.shields.io/badge/Google_Earth_Engine-4285F4?style=flat-square&logo=google&logoColor=white" alt="Google Earth Engine">
-  <img src="https://img.shields.io/badge/geopandas-139C5A?style=flat-square" alt="GeoPandas">
-  <img src="https://img.shields.io/badge/license-GPL--3.0-F59E0B?style=flat-square" alt="License">
+  <img src="https://img.shields.io/badge/FastAPI-009688?style=flat-square&logo=fastapi&logoColor=white" alt="FastAPI">
+  <img src="https://img.shields.io/badge/Google_Earth_Engine-4285F4?style=flat-square&logo=googleearthengine&logoColor=white" alt="Google Earth Engine">
+  <img src="https://img.shields.io/badge/OpenStreetMap-7EBC6F?style=flat-square&logo=openstreetmap&logoColor=white" alt="OpenStreetMap">
+  <img src="https://img.shields.io/badge/Next.js-000000?style=flat-square&logo=next.js&logoColor=white" alt="Next.js">
+  <img src="https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript">
+  <img src="https://img.shields.io/badge/MapLibre-396CB2?style=flat-square&logo=maplibre&logoColor=white" alt="MapLibre">
+  <img src="https://img.shields.io/badge/uv-DE5FE9?style=flat-square&logo=uv&logoColor=white" alt="uv">
+  <a href="https://doi.org/10.55041/ISJEM08720"><img src="https://img.shields.io/badge/Paper-10.55041%2FISJEM08720-1F6FEB?style=flat-square" alt="Paper DOI"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-0F766E?style=flat-square" alt="License"></a>
+  <a href="https://github.com/sponsors/tanisheesh"><img src="https://img.shields.io/badge/Sponsor-GitHub_Sponsors-EA4AAA?style=flat-square&logo=githubsponsors&logoColor=white" alt="Sponsor"></a>
+  <a href="https://buymeacoffee.com/tanisheesh"><img src="https://img.shields.io/badge/Buy_Me_a_Coffee-FFDD00?style=flat-square&logo=buymeacoffee&logoColor=black" alt="Buy Me a Coffee"></a>
+  <img src="https://komarev.com/ghpvc/?username=tanisheesh-solarsight&style=flat-square&color=06b6d4&label=views" alt="Views">
 </p>
 
 ---
 
-## What is Solar Sight?
+## What is SolarSight?
 
-Solar Sight is a research-grade geospatial pipeline that quantifies rooftop photovoltaic potential at the individual building level across any geographic region — without field surveys or ground-truth instrumentation. By fusing Sentinel-2 multispectral imagery and MODIS thermal data from Google Earth Engine with OpenStreetMap building footprints and computer vision detection, it delivers per-building suitability scores, energy yield forecasts, and installation-priority rankings that urban planners and energy researchers can act on directly.
+Choose an area of up to 1 km². SolarSight finds its roofs in two open building maps, models the sunlight, heat and
+shade on each of them, and ranks them by the energy they can produce in a year. It is for people who plan solar
+panels for a campus, a housing society or a ward and want to know which roofs to visit first.
 
-The system operates at two spatial scales: a 10 m Sentinel-2 mode for high-precision per-building analysis, and a 1 km MODIS mode for regional solar resource surveys — both accessible through a multi-page Streamlit web interface with interactive Folium maps.
+> **Live site →** [https://solarsight.tanisheesh.in](https://solarsight.tanisheesh.in) opens with a finished example and can analyse other places.
+
+<p align="center">
+  <img src="results/kattankulathur/map.png" width="680" alt="Map of Kattankulathur near Chennai with 438 roofs, coloured by the energy each can produce in a year. The largest buildings produce the most.">
+</p>
+
+> [!IMPORTANT]
+> The numbers are estimates from a model. Trees, water tanks and the condition of a roof are not in the data, so a
+> site visit has to follow.
 
 ---
 
 ## What you get
 
-- **Per-building suitability ranking** — Five-factor composite score (irradiance, cloud frequency, rooftop area, accessibility, structural quality) with High / Medium / Low classification, exported as XLSX and GeoJSON.
-- **Dual-resolution satellite pipeline** — Sentinel-2 at 10 m for building-scale precision; MODIS MOD11A1 at 1 km for regional climatology — all preprocessed serverside on Google Earth Engine.
-- **Energy yield estimation** — Annual kWh forecast per building using the standard performance equation with configurable panel efficiency and system performance ratio.
-- **Interactive web dashboard** — Nine-page Streamlit app with folium maps, building explorer, validation dashboard, and export manager; runs locally or deploys to Streamlit Cloud.
-- **Statistical validation** — RMSE, R², MAE, bias with 95% confidence intervals and bootstrap resampling against reference data.
+- **A ranking of all roofs** with energy, number of panels, shade, cost and payback.
+- **A map** that works on a phone, and a table with the same data.
+- **Your own assumptions:** price, tariff and the usable part of a roof change every total at once.
+- **Downloads** as CSV, GeoJSON and KML. The command line adds Excel, a map image and a PDF report.
+- **Honest gaps:** if a data source does not answer, the result says what is missing.
+
+---
+
+## By the numbers
+
+| Question | Result |
+|---|---|
+| Does the energy model agree with the Global Solar Atlas? | 3.7% mean absolute difference at 12 places, 9.7% at most |
+| How much can the example area produce? | 34.5 GWh a year from 438 roofs, if every usable roof were covered |
+| Do two building maps match? | They lie 4 to 7 m apart. SolarSight measures the shift and removes it |
+| What matters most? | The usable part of a roof: 50% or 80% instead of 70% changes the total by −29% or +14% |
+
+The questions and rules were written down [before the study](docs/PROTOCOL.md). All tables are in
+[RESULTS.md](docs/RESULTS.md).
 
 ---
 
@@ -52,44 +85,49 @@ The system operates at two spatial scales: a 10 m Sentinel-2 mode for high-preci
 
 | Layer | Tech |
 |---|---|
-| Language | Python 3.8+ |
-| Satellite access | Google Earth Engine API (`earthengine-api`) |
-| Geospatial | `geopandas` · `rasterio` · `shapely` · `pyproj` · `fiona` |
-| Scientific computing | `numpy` · `scipy` · `pandas` · `scikit-learn` |
-| Computer vision | `scikit-image` · `Pillow` |
-| Cartographic output | `cartopy` · `matplotlib` · `seaborn` (300 DPI) |
-| Interactive maps | `folium` · `streamlit-folium` |
-| Web interface | `streamlit` |
-| Testing | `pytest` · `hypothesis` (property-based) |
-| Configuration | `PyYAML` · `python-dotenv` |
+| Energy model | Python · pvlib · Shapely · GeoPandas |
+| Data | Google Earth Engine (Open Buildings, Sentinel-2) · OpenStreetMap · NASA POWER |
+| API | FastAPI |
+| Website (`web/`) | Next.js · TypeScript · Tailwind CSS · MapLibre GL · OpenFreeMap |
+| Hosting | Vercel |
+| Quality | pytest · mypy · ruff · Vitest · Playwright · axe-core · GitHub Actions |
 
 ---
 
 ## Engineering Decisions
 
-**Why Google Earth Engine over downloading raw imagery?**
-GEE runs Sentinel-2 and MODIS preprocessing serverside on Google's infrastructure — no raw GeoTIFF downloads, no local storage requirements. This lets the system analyse arbitrarily large study areas on commodity hardware and removes the need to manage satellite data pipelines entirely.
+**Why rank by energy and not by the score of the paper?**
+The score describes the sunlight and clouds of a place. While building further, we saw that both are nearly the same for
+roofs that stand next to each other. Energy also includes size and shade. The score is still shown for comparison.
 
-**Why two satellite sources (Sentinel-2 + MODIS) rather than one?**
-Sentinel-2 gives 10 m spatial resolution for building-scale analysis but has no long-term thermal product. MODIS provides daily 1 km Land Surface Temperature and a multi-year archive for regional cloud climatology. Fusing both gives precision where it matters (buildings) and context where breadth matters (regional solar resource).
+**Why two building maps?**
+OpenStreetMap has names but misses many buildings in India. Google Open Buildings has more, but lies a few metres away.
+Together they cover more, and the shift between them is measured so that no building counts twice.
 
-**Why a weighted linear scoring model rather than ML for suitability?**
-The five-factor weighted combination is fully auditable — every score traces directly to its input metrics. An ML approach would require labelled ground-truth data that is expensive and geographically limited. The deterministic model generalises to any location immediately and lets analysts adjust weights for local priorities (e.g., raising the cloud-frequency weight in monsoon regions).
+**Why no database?**
+Every answer can be computed again from open data. Vercel keeps a finished one for a day.
 
-**What would you do differently in v2?**
-Replace the accessibility and structural-quality heuristics (currently based on building type and height proxies) with actual roof-type detection from high-resolution aerial imagery, and add real-time GEE task status polling so the Streamlit UI updates without page reloads.
+**What would you improve next?**
+Roof slopes and trees from laser scans, and a comparison with the output of real systems.
 
 ---
 
-## Pilot Study Results — Kattankulathur, Chennai
+## Citation
 
-| Metric | Value |
-|---|---|
-| Buildings analysed | 51 |
-| Total assessable rooftop area | 94,707 m² |
-| Estimated annual energy yield | 4,769.8 MWh/yr |
-| Aggregate installed capacity | 17.97 MW |
-| Mean surface irradiance | 198.9 W/m² |
+```bibtex
+@article{solarsight_isjem_2026,
+  author  = {Maurya, Palak and Poddar, Tanish and {Vijayakumaran C}},
+  title   = {SolarSight- Solar Energy Potential Mapping using Satellite Imagery and Geospatial Analysis},
+  journal = {International Scientific Journal of Engineering and Management},
+  volume  = {05},
+  number  = {10},
+  year    = {2026},
+  doi     = {10.55041/ISJEM08720}
+}
+```
+
+The code of the article is in the tag [`paper-isjem-2026`](https://github.com/tanisheesh/SolarSight/tree/paper-isjem-2026).
+The energy model has been new since then, so the numbers here differ from those in the article.
 
 ---
 
@@ -97,13 +135,28 @@ Replace the accessibility and structural-quality heuristics (currently based on 
 
 | Document | Description |
 |---|---|
-| [PRD](docs/PRD.md) | Product requirements — goals, user stories, non-goals |
-| [Architecture](docs/ARCHITECTURE.md) | System design, data flow, component breakdown |
-| [Decisions](docs/DECISIONS.md) | Every major technical decision and why |
-| [Setup](docs/SETUP.md) | Local dev setup, env vars, deployment |
+| [Results](docs/RESULTS.md) | Tables and figures of the study, limits, data licences |
+| [Protocol](docs/PROTOCOL.md) | Questions and rules fixed before the study |
+| [Usage](docs/USAGE.md) | Command line and API |
+| [Setup](docs/SETUP.md) | Installation, Earth Engine key, checks |
+| [Architecture](docs/ARCHITECTURE.md) | How an analysis runs and where the code lives |
+| [Decisions](docs/DECISIONS.md) | Choices, tradeoffs and what would change them |
+| [PRD](docs/PRD.md) | Requirements and edge cases |
+| [Deploy](docs/DEPLOY.md) | Hosting, variables, rollback |
+| [Contributing](CONTRIBUTING.md) | Workflow and commit style |
+| [Changelog](CHANGELOG.md) | What changed |
+| [Accessibility](ACCESSIBILITY.md) | Accessibility of the website |
+| [Security](SECURITY.md) | How to report a problem |
 
 ---
 
-## Author
+<div align="center">
 
-**Tanish Poddar** — [tanisheesh.in](https://tanisheesh.in) · [LinkedIn](https://linkedin.com/in/tanisheesh) · [GitHub](https://github.com/tanisheesh)
+<h3>Tanish Poddar</h3>
+
+<a href="https://tanisheesh.in"><img src="https://img.shields.io/badge/Website-tanisheesh.in-111111?style=flat-square&logo=googlechrome&logoColor=white" alt="Website"></a>
+<a href="https://linkedin.com/in/tanisheesh"><img src="https://img.shields.io/badge/LinkedIn-tanisheesh-0A66C2?style=flat-square" alt="LinkedIn"></a>
+<a href="https://github.com/tanisheesh"><img src="https://img.shields.io/badge/GitHub-tanisheesh-181717?style=flat-square&logo=github&logoColor=white" alt="GitHub"></a>
+<a href="mailto:hi@tanisheesh.in"><img src="https://img.shields.io/badge/Email-hi%40tanisheesh.in-EA4335?style=flat-square&logo=gmail&logoColor=white" alt="Email"></a>
+
+</div>

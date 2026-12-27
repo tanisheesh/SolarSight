@@ -47,7 +47,7 @@ def summary_lines(analysis: Analysis, assumptions: MoneyAssumptions) -> list[tup
         ("Payback", payback),
         ("CO2 avoided", f"{result.co2_tonnes_per_year:,.0f} t per year"),
     ]
-    if analysis.sky:
+    if analysis.sky and analysis.sky.cloud_frequency is not None:
         lines.append(
             (
                 f"Cloudy satellite views in {analysis.sky.year}",

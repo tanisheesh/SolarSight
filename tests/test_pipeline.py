@@ -112,4 +112,6 @@ def test_saved_demo_matches_the_study() -> None:
     root = Path(__file__).parents[1]
     saved = (root / "results/kattankulathur/analysis.json").read_text("utf-8")
     assert (root / "web/public/demo/kattankulathur.json").read_text("utf-8") == saved
+    study = (root / "results/study.json").read_text("utf-8")
+    assert (root / "web/src/data/study.json").read_text("utf-8") == study
     Analysis.model_validate_json(saved)

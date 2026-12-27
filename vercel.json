@@ -7,11 +7,11 @@
     },
     "api": {
       "root": ".",
-      "entrypoint": "solarsight.api.app:app",
+      "entrypoint": "server.py",
       "functions": {
-        "src/solarsight/api/app.py": {
+        "server.py": {
           "maxDuration": 120,
-          "excludeFiles": "{web/**,results/**,docs/**,tests/**}"
+          "excludeFiles": "{web/**,results/**,docs/**,tests/**,**/discovery_cache/documents/**}"
         }
       }
     }

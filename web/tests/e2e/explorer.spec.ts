@@ -67,6 +67,31 @@ test("another area can be found and analysed", async ({ page }) => {
   expect(Number(query.get("north"))).toBeCloseTo(12.982, 3);
 });
 
+test("without a map, the found place is still the one that is analysed", async ({ page }) => {
+  let asked = "";
+  await page.addInitScript(() => {
+    HTMLCanvasElement.prototype.getContext = () => null;
+  });
+  await page.route("**/api/places?**", (route) =>
+    route.fulfill({
+      json: [{ name: "Indiranagar, Bengaluru", latitude: 12.978, longitude: 77.64 }],
+    }),
+  );
+  await page.route("**/api/analyze?**", (route) => {
+    asked = route.request().url();
+    return route.fulfill({ contentType: "application/json", body: smallAnalysis() });
+  });
+  await page.goto("/");
+  await expect(page.getByText("This browser cannot draw the map")).toBeVisible();
+  await page.getByRole("button", { name: "Analyse another area" }).click();
+  await page.getByRole("searchbox").fill("indiranagar");
+  await page.getByRole("button", { name: "Search" }).click();
+  await page.getByRole("button", { name: "Indiranagar, Bengaluru" }).click();
+  await page.getByRole("button", { name: "Analyse this square" }).click();
+  await expect(page.locator("main")).toContainText("from 3 roofs");
+  expect(Number(new URL(asked).searchParams.get("west"))).toBeCloseTo(77.6359, 3);
+});
+
 test("a failed analysis says why and keeps the map", async ({ page }) => {
   const error = "No building was found in this area. Try a place with more roofs.";
   await page.route("**/api/analyze?**", (route) => route.fulfill({ status: 404, json: { error } }));

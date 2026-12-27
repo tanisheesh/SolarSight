@@ -59,6 +59,12 @@ function LoadedExplorer({ analysis, busy, error, analyze, cancel }: LoadedExplor
     center.current = { longitude, latitude };
   }, []);
 
+  function goTo(place: Place) {
+    // The map reports its moves, but in a browser without WebGL there is no map to do so.
+    onMove(place.longitude, place.latitude);
+    setTarget(place);
+  }
+
   const roofs = useMemo(() => estimateAll(analysis, assumptions), [analysis, assumptions]);
   const totals = useMemo(() => sumUp(roofs, assumptions), [roofs, assumptions]);
   const sorted = useMemo(() => sortRoofs(roofs, sort), [roofs, sort]);
@@ -82,7 +88,7 @@ function LoadedExplorer({ analysis, busy, error, analyze, cancel }: LoadedExplor
     if (choosing) {
       return (
         <AreaChooser
-          onPlace={setTarget}
+          onPlace={goTo}
           onAnalyze={() => void analyzeSquare()}
           onCancel={() => setChoosing(false)}
         />

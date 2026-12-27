@@ -58,7 +58,7 @@ curl -s -o /dev/null -w "%{http_code}\n" https://solarsight.tanisheesh.in/no-suc
 ## 5. Roll back
 
 Open the project on Vercel, choose the last good deployment and select *Instant Rollback*. Then revert the commit on
-`main` and write the reason into that pull request. Otherwise the next push ships the fault again.
+`main` and write the reason into that commit. Otherwise the next push ships the fault again.
 
 ---
 

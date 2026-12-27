@@ -99,13 +99,62 @@ results/          the saved study, which the website shows
 `vercel.json` defines two services in one project. `/api/*` goes to FastAPI, everything else to Next.js, so the browser
 only talks to one address.
 
+```mermaid
+sequenceDiagram
+  participant V as Visitor
+  participant C as Vercel cache
+  participant A as FastAPI
+  participant S as Data sources
+  V->>C: GET /api/analyze with four corners
+  alt answer of the last day
+    C-->>V: saved analysis
+  else new area
+    C->>A: request
+    A->>A: check ranges, size and hourly limit
+    A->>S: five reads at the same time
+    S-->>A: roofs, heights, clouds, sunlight
+    A->>A: merge, shade, energy, rank
+    A-->>C: analysis, kept for a day only without warnings
+    C-->>V: analysis
+  end
+```
+
+| Route | Limit per visitor and hour | Cache | Answers |
+|---|---|---|---|
+| `GET /api/analyze` | 20 | One day, none with a warning | 200, 400, 404, 429, 502 |
+| `GET /api/places` | 100 | One day | 200, 400, 429, 502 |
+| `GET /api/health` | none | Never | 200, 503 |
+
+Inputs and examples are in [USAGE.md](USAGE.md).
+
 - **First view.** The home page shows the saved analysis of Kattankulathur, so it needs no API call.
-- **A new area.** The browser asks `/api/analyze`. Vercel keeps an answer for a day.
 - **Prices and panel share.** They are changed in the browser and never cause a new analysis.
-- **Limits.** 1 km² per analysis and 20 analyses per visitor and hour. The counter lives in the memory of one server
-  instance, so it slows down misuse but is not an exact quota.
-- **Secrets.** The Earth Engine key is an encrypted variable on Vercel. Errors never repeat it, and it never reaches
-  the browser.
+- **State.** There is no database. The only memory is the CDN cache, the sign-in to Earth Engine and the counter of the
+  hourly limit.
+
+---
+
+## 6. Security
+
+| Risk | Control |
+|---|---|
+| Wrong or very large input | Every parameter has a range in FastAPI, and the area is limited before any source is asked |
+| Requests to addresses of a visitor | Not possible. The addresses of all sources are fixed in the code |
+| A leaked Earth Engine key | Encrypted variable on Vercel, read only on the server. Errors name the source and the kind of failure, never the original text |
+| Misuse of the free quotas | The hourly limit. It is counted per server instance, so it slows misuse down but is not an exact quota |
+| Scripts from elsewhere | Content security policy in `web/next.config.ts`, the other headers in `vercel.json` |
+| Vulnerable packages | Renovate, Dependency Review, CodeQL and Gitleaks on GitHub |
+
+---
+
+## 7. Limits of this design
+
+| Limit | Today | What breaks first | Next step |
+|---|---|---|---|
+| Area | 1 km² | Earth Engine returns at most 5,000 footprints per read | Split the area into tiles |
+| Roofs per answer | 2,500, about 1.3 MB | Vercel stops at 4.5 MB per answer | Send the map as vector tiles |
+| Time | 120 seconds, 10 to 15 used | Slow public servers for OpenStreetMap | Save building maps ahead of time |
+| Visitors | No fixed number | The shared quota of Earth Engine, then the public OpenStreetMap servers | A common store for the limit, own copies of the maps |
 
 ---
 

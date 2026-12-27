@@ -15,6 +15,13 @@ Someone who plans solar panels for a campus, a housing society or a ward first n
 visit. The data for that is open, but it is spread over satellites, maps and weather services, and each has its own
 format.
 
+| | Without SolarSight | With SolarSight |
+|---|---|---|
+| Data | Five data sets with their own formats: OpenStreetMap, Open Buildings, building heights, Sentinel-2, NASA POWER | One request with four corners |
+| Time for one area | Set up each source, then write a script or use a GIS program | 10 to 20 seconds |
+| Roofs in the example area | 47 in OpenStreetMap, including 150 m around it | 438 ranked, from two joined maps |
+| Account | One for Earth Engine | None |
+
 ---
 
 ## 2. Goals
@@ -75,6 +82,67 @@ format.
 | More than 2,500 roofs | The largest are shown, with a warning |
 | Roof too small for a panel | Left out and counted |
 | Building without a height | Kept. Its missing height is shown and it throws no shadow |
+
+---
+
+## 7. Functional requirements
+
+| Area | Requirement |
+|---|---|
+| Input | Four corners between 60° south and 66° north, up to 1 km². Usable part of a roof 10% to 100%, tilt 0° to 60° |
+| Roofs | Buildings from both maps, each counted once. A building belongs to the area when its centre is inside |
+| Energy | Yearly and monthly energy, shade loss, panels and capacity for each roof |
+| Money | Cost, yearly savings and payback, which follow the price and tariff that the visitor sets |
+| Output | CSV, GeoJSON and KML on the website. The command line adds Excel, PNG and PDF |
+| Screens | Loading, empty, error and finished state for every view that loads data |
+
+---
+
+## 8. Quality limits
+
+| Topic | Limit | Checked by |
+|---|---|---|
+| Time | An analysis ends within 120 seconds. Measured: 10 to 15 seconds for areas with 438 to 1,616 roofs | Live requests |
+| Model | Mean difference to the Global Solar Atlas below 10%, no place above 20% | `solarsight study` |
+| Accessibility | WCAG 2.1 AA, no axe violations, usable at 375 px and 1280 px | Playwright |
+| Security | Every input has a range, no secret in an answer or in the browser | API tests, CodeQL, Gitleaks |
+| Misuse | 20 analyses and 100 searches per visitor and hour | API tests |
+
+---
+
+## 9. Quotas and cost
+
+SolarSight runs on free plans.
+
+| Service | Free limit | What one analysis uses |
+|---|---|---|
+| Vercel function | 120 seconds per call (set here), 4.5 MB per answer | 10 to 15 seconds, about 0.5 KB per roof. The limit of 2,500 roofs stays near 1.3 MB |
+| Google Earth Engine | [150 EECU-hours a month](https://developers.google.com/earth-engine/guides/noncommercial_tiers) in the Community tier. Above it, requests become slower and are not cut off | Three reads at the same time. The compute time has not been measured |
+| OpenStreetMap | Shared public servers with a [usage policy](https://operations.osmfoundation.org/policies/nominatim/) | One building request. One place request per search |
+| NASA POWER | No key | Two requests |
+
+A finished answer stays in the cache for a day, so a repeated area costs nothing.
+
+---
+
+## 10. Success
+
+| Question | Target | Result on 2026-12-27 |
+|---|---|---|
+| Does the energy model agree with an independent one? | Below 10% on average | 3.7% |
+| Does the ranking answer in reasonable time? | Below 30 seconds | 10 to 15 seconds |
+| Do all checks pass? | All | CI, CodeQL and Gitleaks pass on `main` |
+
+---
+
+## 11. Risks
+
+| Risk | What limits it |
+|---|---|
+| A public data source is down | Two building maps, two tries per request, and a visible warning |
+| Someone takes an estimate for a measurement | The word "estimate", a note on every view, and [the limits](RESULTS.md) of the study |
+| Vercel Services is in beta | The API is a normal FastAPI app and can run on any Python host |
+| No comparison with real solar systems yet | Stated on the website and in the results. It is the next step |
 
 ---
 

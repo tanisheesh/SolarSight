@@ -80,6 +80,7 @@ src/solarsight/
 ├── money.py      cost, savings and payback
 ├── scoring.py    the score of the ISJEM article
 ├── pipeline.py   runs all of the above for one area
+├── answer.py     rounded summaries and the roofs as GeoJSON
 ├── study.py      the study in docs/PROTOCOL.md
 ├── exports/      CSV, GeoJSON, KML, Excel, PNG and PDF
 ├── api/          FastAPI routes and the hourly limit

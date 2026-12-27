@@ -5,22 +5,20 @@ import time
 from collections.abc import Callable
 from concurrent.futures import Future, ThreadPoolExecutor
 from dataclasses import dataclass
-from typing import Any, Protocol
+from typing import Protocol
 
 import geopandas as gpd
 import numpy as np
 import pandas as pd
 import shapely
 
+from solarsight.answer import sky_summary, solar_summary, to_geojson, totals_of
 from solarsight.buildings import inside, merge_footprints
 from solarsight.errors import InvalidAreaError, NoBuildingsError, SolarSightError, SourceError
 from solarsight.models import (
     Analysis,
     BBox,
     PanelAssumptions,
-    SkySummary,
-    SolarSummary,
-    Totals,
 )
 from solarsight.raster import Grid, Raster
 from solarsight.scoring import paper_scores
@@ -202,9 +200,9 @@ def analyse(
         area_km2=round(bbox.area_km2, 3),
         generated_on=today.isoformat(),
         panels=panels,
-        solar=_solar_summary(solar),
-        sky=_sky_summary(sky_layers, year),
-        totals=_totals(roofs),
+        solar=solar_summary(solar),
+        sky=sky_summary(sky_layers, year),
+        totals=totals_of(roofs),
         footprint_sources={str(k): int(v) for k, v in roofs.source.value_counts().items()},
         buildings_left_out=found - len(roofs),
         warnings=answers.warnings,
@@ -244,84 +242,3 @@ def _add_sky(roofs: gpd.GeoDataFrame, sky: Sky | None) -> None:
     roofs["cloud_frequency"] = sky.cloud_frequency.medians(shapes)
     around = shapely.difference(shapely.buffer(shapes, NEARBY_M), shapes)
     roofs["ndvi_nearby"] = sky.ndvi.medians(around)
-
-
-def _solar_summary(solar: SolarYear) -> SolarSummary:
-    return SolarSummary(
-        weather_year=solar.year,
-        climate_years=solar.climate_years,
-        ghi_kwh_m2=round(solar.ghi_kwh_m2, 1),
-        plane_kwh_m2=round(solar.plane_kwh_m2, 1),
-        tilt_degrees=solar.tilt,
-        azimuth_degrees=solar.azimuth,
-        row_density=round(solar.row_density, 5),
-        yield_kwh_per_kw=round(solar.annual_kwh, 1),
-        monthly_yield_kwh_per_kw=[round(float(value), 1) for value in solar.monthly_kwh],
-        low_year_factor=round(solar.low_year_factor, 3),
-    )
-
-
-def _sky_summary(sky: Sky | None, year: int) -> SkySummary | None:
-    if sky is None:
-        return None
-    return SkySummary(
-        year=year,
-        scenes=sky.scenes,
-        cloud_frequency=_median(sky.cloud_frequency),
-        ndvi=_median(sky.ndvi),
-    )
-
-
-def _median(raster: Raster) -> float | None:
-    known = raster.values[np.isfinite(raster.values)]
-    return round(float(np.median(known)), 3) if known.size else None
-
-
-def _totals(roofs: gpd.GeoDataFrame) -> Totals:
-    unshaded = (roofs.annual_kwh / (1 - roofs.shading_loss)).sum()
-    return Totals(
-        buildings=len(roofs),
-        roof_area_m2=round(float(roofs.roof_area_m2.sum()), 1),
-        usable_area_m2=round(float(roofs.usable_area_m2.sum()), 1),
-        panels=int(roofs.panels.sum()),
-        capacity_kw=round(float(roofs.capacity_kw.sum()), 1),
-        annual_kwh=round(float(roofs.annual_kwh.sum()), 0),
-        shading_loss=round(float(1 - roofs.annual_kwh.sum() / unshaded), 4),
-        without_height=int(roofs.height_m.isna().sum()),
-    )
-
-
-COLUMNS: dict[str, int] = {
-    "roof_area_m2": 1,
-    "usable_area_m2": 1,
-    "capacity_kw": 2,
-    "annual_kwh": 0,
-    "yield_kwh_per_kw": 1,
-    "shading_loss": 4,
-    "height_m": 1,
-    "cloud_frequency": 3,
-    "ndvi_nearby": 2,
-    "paper_score": 3,
-}
-
-
-def to_geojson(roofs: gpd.GeoDataFrame) -> dict[str, Any]:
-    outlines = shapely.set_precision(roofs.geometry.to_crs(4326).to_numpy(), 1e-6)
-    features = []
-    for outline, row in zip(outlines, roofs.to_dict("records"), strict=True):
-        properties: dict[str, Any] = {
-            "rank": int(row["rank"]),
-            "id": row["source_id"],
-            "name": row["name"],
-            "source": row["source"],
-            "panels": int(row["panels"]),
-        }
-        for column, digits in COLUMNS.items():
-            value = float(row[column])
-            properties[column] = round(value, digits) if np.isfinite(value) else None
-        if properties["height_m"] is None:
-            # Its energy is counted without shade, and that is not the same as a loss of zero.
-            properties["shading_loss"] = None
-        geometry = shapely.geometry.mapping(outline)
-        features.append({"type": "Feature", "properties": properties, "geometry": geometry})
-    return {"type": "FeatureCollection", "features": features}

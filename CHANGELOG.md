@@ -19,6 +19,7 @@ The version after the [ISJEM article](https://doi.org/10.55041/ISJEM08720). The 
 - Roofs from Google Open Buildings next to OpenStreetMap, with a correction of the shift between the two
 - Shade from the heights of the surrounding buildings
 - A study with a protocol, against the Global Solar Atlas at 12 places and for four areas in India
+- Shade is marked as unknown for a roof without height data
 - The ORCID of both authors in the citation files and on the paper page
 - Tests for the model, the data sources, the API and the website
 

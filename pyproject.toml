@@ -60,3 +60,6 @@ follow_untyped_imports = false
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[tool.vercel]
+entrypoint = "solarsight.api.app:app"

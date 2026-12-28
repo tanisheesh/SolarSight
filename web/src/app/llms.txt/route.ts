@@ -1,7 +1,16 @@
 import { PAPER, PAPER_AUTHORS, PAPER_DOI_URL } from "@/data/paper";
 import { AREA_RESULTS, YIELD } from "@/data/study";
 import { formatEnergy, formatWhole } from "@/lib/format";
-import { CONTACT_EMAIL, DESCRIPTION, docUrl, REPO_URL, SITE_NAME, SITE_URL } from "@/lib/site";
+import {
+  CODE_DOI,
+  CODE_DOI_URL,
+  CONTACT_EMAIL,
+  DESCRIPTION,
+  docUrl,
+  REPO_URL,
+  SITE_NAME,
+  SITE_URL,
+} from "@/lib/site";
 
 const AREAS = AREA_RESULTS.map(
   ({ name, totals }) =>
@@ -41,6 +50,7 @@ ${AREAS}
 
 - [Published paper](${PAPER_DOI_URL}): ${PAPER_AUTHORS.join(", ")}, ${PAPER.shortJournal}, 2026
 - [GitHub repository](${REPO_URL})
+- [Archived code](${CODE_DOI_URL}): DOI ${CODE_DOI}
 - [Tanish Poddar](https://tanisheesh.in), ${CONTACT_EMAIL}
 - [Sponsor](https://github.com/sponsors/tanisheesh)
 `;

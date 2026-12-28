@@ -28,6 +28,7 @@ keywords:
   - "google earth engine"
 license: GPL-3.0-or-later
 version: "1.0"
+doi: "10.5281/zenodo.25712177"
 date-released: "2026-12-28"
 preferred-citation:
   type: article

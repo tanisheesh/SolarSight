@@ -2,11 +2,15 @@
 
 All notable changes to **SolarSight** are documented here.
 
-This format is based on [Keep a Changelog](https://keepachangelog.com), and releases follow [Semantic Versioning](https://semver.org).
+This format is based on [Keep a Changelog](https://keepachangelog.com), and versions have two numbers, such as 1.0 and 1.1.
 
 ---
 
 ## [Unreleased]
+
+### Added
+
+- The DOI of the archived code in the citation files and on the website
 
 ---
 

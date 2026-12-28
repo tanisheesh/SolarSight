@@ -1,5 +1,5 @@
 import { PAPER, PAPER_DOI_URL } from "@/data/paper";
-import { DESCRIPTION, REPO_URL, SITE_NAME, SITE_URL, VERSION } from "@/lib/site";
+import { CODE_DOI_URL, DESCRIPTION, REPO_URL, SITE_NAME, SITE_URL, VERSION } from "@/lib/site";
 
 const AUTHOR_ID = "https://tanisheesh.in/#person";
 
@@ -74,6 +74,7 @@ export const homeJsonLd = {
       name: SITE_NAME,
       description: DESCRIPTION,
       codeRepository: REPO_URL,
+      identifier: CODE_DOI_URL,
       programmingLanguage: ["Python", "TypeScript"],
       license: "https://www.gnu.org/licenses/gpl-3.0.html",
       targetProduct: { "@id": `${SITE_URL}/#app` },

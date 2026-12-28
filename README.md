@@ -31,6 +31,7 @@
   <img src="https://img.shields.io/badge/MapLibre-396CB2?style=flat-square&logo=maplibre&logoColor=white" alt="MapLibre">
   <img src="https://img.shields.io/badge/uv-DE5FE9?style=flat-square&logo=uv&logoColor=white" alt="uv">
   <a href="https://doi.org/10.55041/ISJEM08720"><img src="https://img.shields.io/badge/Paper-10.55041%2FISJEM08720-1F6FEB?style=flat-square" alt="Paper DOI"></a>
+  <a href="https://doi.org/10.5281/zenodo.25712177"><img src="https://img.shields.io/badge/Code-10.5281%2Fzenodo.25712177-1F6FEB?style=flat-square" alt="Code DOI"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-0F766E?style=flat-square" alt="License"></a>
   <a href="https://github.com/sponsors/tanisheesh"><img src="https://img.shields.io/badge/Sponsor-GitHub_Sponsors-EA4AAA?style=flat-square&logo=githubsponsors&logoColor=white" alt="Sponsor"></a>
   <a href="https://buymeacoffee.com/tanisheesh"><img src="https://img.shields.io/badge/Buy_Me_a_Coffee-FFDD00?style=flat-square&logo=buymeacoffee&logoColor=black" alt="Buy Me a Coffee"></a>
@@ -137,6 +138,7 @@ Roof slopes and trees from laser scans, and a comparison with the output of real
 }
 ```
 
+To cite the code of this version, use [10.5281/zenodo.25712177](https://doi.org/10.5281/zenodo.25712177).
 The code of the article is in the tag [`paper-isjem-2026`](https://github.com/tanisheesh/SolarSight/tree/paper-isjem-2026).
 The energy model has been new since then, so the numbers here differ from those in the article.
 

@@ -3,7 +3,7 @@ import { ButtonLink } from "@/components/ui/button-link";
 import { JsonLd } from "@/components/ui/json-ld";
 import { TextLink } from "@/components/ui/text-link";
 import { PAPER, PAPER_AUTHORS, PAPER_BIBTEX, PAPER_DOI_URL } from "@/data/paper";
-import { docUrl } from "@/lib/site";
+import { CODE_DOI, CODE_DOI_URL, docUrl } from "@/lib/site";
 import { paperJsonLd } from "@/lib/structured-data";
 
 // Next.js can repeat a tag only through a list, which Google Scholar needs for the authors.
@@ -71,7 +71,8 @@ export default function PaperPage() {
         </p>
         <p className="mt-4 leading-7 text-quiet">
           The <TextLink href={docUrl("docs/RESULTS.md")}>results</TextLink> of the new version have
-          their own <TextLink href={docUrl("docs/PROTOCOL.md")}>protocol</TextLink>.
+          their own <TextLink href={docUrl("docs/PROTOCOL.md")}>protocol</TextLink>. The code is
+          archived at DOI <TextLink href={CODE_DOI_URL}>{CODE_DOI}</TextLink>.
         </p>
       </section>
       <section className="mt-12 max-w-2xl">

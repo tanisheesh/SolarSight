@@ -8,6 +8,10 @@ This format is based on [Keep a Changelog](https://keepachangelog.com), and rele
 
 ## [Unreleased]
 
+---
+
+## [1.0] — 2026-12-28
+
 The version after the [ISJEM article](https://doi.org/10.55041/ISJEM08720). The code of the article is in the git tag
 [`paper-isjem-2026`](https://github.com/tanisheesh/SolarSight/tree/paper-isjem-2026).
 

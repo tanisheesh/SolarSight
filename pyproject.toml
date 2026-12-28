@@ -1,6 +1,6 @@
 [project]
 name = "solarsight"
-version = "1.0.0"
+version = "1.0"
 description = "Rank the rooftops of a neighbourhood by the solar energy they can produce, from free satellite and map data."
 readme = "README.md"
 requires-python = ">=3.12,<3.14"

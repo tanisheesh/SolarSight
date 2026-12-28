@@ -27,8 +27,8 @@ keywords:
   - "geospatial analysis"
   - "google earth engine"
 license: GPL-3.0-or-later
-version: "1.0.0"
-date-released: "2026-12-27"
+version: "1.0"
+date-released: "2026-12-28"
 preferred-citation:
   type: article
   title: "SolarSight- Solar Energy Potential Mapping using Satellite Imagery and Geospatial Analysis"

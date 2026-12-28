@@ -80,3 +80,17 @@ test("the footer says so when the health check fails", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator("footer")).toContainText("System Degraded");
 });
+
+for (const colorScheme of ["light", "dark"] as const) {
+  test(`the picture on the home page loads in ${colorScheme} mode`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme });
+    await page.goto("/");
+    const picture = page.getByRole("img", { name: /^The workspace of SolarSight/ });
+    await expect
+      .poll(() => picture.evaluate((image: HTMLImageElement) => image.naturalWidth))
+      .toBeGreaterThan(0);
+    // The image service of Next.js works here, but not on the host.
+    const file = await picture.evaluate((image: HTMLImageElement) => image.currentSrc);
+    expect(file).toMatch(new RegExp(`/workspace-${colorScheme}-\\d+\\.webp$`));
+  });
+}

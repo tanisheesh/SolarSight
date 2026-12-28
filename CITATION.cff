@@ -49,3 +49,19 @@ preferred-citation:
   issn: "2583-6129"
   doi: "10.55041/ISJEM08720"
   url: "https://doi.org/10.55041/ISJEM08720"
+references:
+  - type: generic
+    title: "Ranking the rooftops of a neighbourhood by solar energy with open data: five checks of the inputs"
+    authors:
+      - family-names: "Poddar"
+        given-names: "Tanish"
+        orcid: "https://orcid.org/0009-0008-3809-4192"
+      - family-names: "Maurya"
+        given-names: "Palak"
+        orcid: "https://orcid.org/0009-0000-7733-2490"
+    publisher:
+      name: "Zenodo"
+    date-released: "2026-12-28"
+    doi: "10.5281/zenodo.25716608"
+    url: "https://doi.org/10.5281/zenodo.25716608"
+    notes: "Preprint"

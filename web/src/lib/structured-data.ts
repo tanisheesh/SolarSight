@@ -1,4 +1,5 @@
 import { PAPER, PAPER_DOI_URL } from "@/data/paper";
+import { PREPRINT, PREPRINT_DOI_URL } from "@/data/preprint";
 import { CODE_DOI_URL, DESCRIPTION, REPO_URL, SITE_NAME, SITE_URL, VERSION } from "@/lib/site";
 
 const AUTHOR_ID = "https://tanisheesh.in/#person";
@@ -14,6 +15,11 @@ const AUTHOR = {
     "https://orcid.org/0009-0008-3809-4192",
   ],
 };
+
+function person({ name, orcid }: { name: string; orcid: string | null }) {
+  if (name === AUTHOR.name) return AUTHOR;
+  return { "@type": "Person", name, ...(orcid && { sameAs: [orcid] }) };
+}
 
 export const paperJsonLd = {
   "@context": "https://schema.org",
@@ -33,10 +39,21 @@ export const paperJsonLd = {
       issn: PAPER.issn,
     },
   },
-  author: PAPER.authors.map(({ name, orcid }) => {
-    if (name === AUTHOR.name) return AUTHOR;
-    return { "@type": "Person", name, ...(orcid && { sameAs: [orcid] }) };
-  }),
+  author: PAPER.authors.map(person),
+};
+
+export const preprintJsonLd = {
+  "@context": "https://schema.org",
+  "@type": "ScholarlyArticle",
+  headline: PREPRINT.title,
+  datePublished: PREPRINT.published,
+  creativeWorkStatus: "Preprint",
+  identifier: PREPRINT_DOI_URL,
+  sameAs: PREPRINT_DOI_URL,
+  url: `${SITE_URL}/preprint`,
+  license: "https://creativecommons.org/licenses/by/4.0/",
+  citation: PAPER_DOI_URL,
+  author: PREPRINT.authors.map(person),
 };
 
 export const homeJsonLd = {

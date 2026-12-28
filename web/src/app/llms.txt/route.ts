@@ -1,4 +1,5 @@
 import { PAPER, PAPER_AUTHORS, PAPER_DOI_URL } from "@/data/paper";
+import { PREPRINT_AUTHORS, PREPRINT_DOI_URL } from "@/data/preprint";
 import { AREA_RESULTS, YIELD } from "@/data/study";
 import { formatEnergy, formatWhole } from "@/lib/format";
 import {
@@ -35,6 +36,7 @@ ${AREAS}
 - [Home](${SITE_URL}/): what the tool does, method, accuracy and limits
 - [Workspace](${SITE_URL}/app): the tool itself, with map, ranking, shade, charts, sunlight, budget, open land, a check against measured energy, and a report
 - [Paper](${SITE_URL}/paper): the paper in ISJEM and how to cite it
+- [Preprint](${SITE_URL}/preprint): the preprint on the method and the checks of this version
 - [API Docs](${SITE_URL}/api-docs): analyse roofs or open land with one GET request, no key needed
 - [Privacy Policy](${SITE_URL}/privacy): what the website processes
 - [Terms of Use](${SITE_URL}/terms): terms and licences of code and data
@@ -49,6 +51,7 @@ ${AREAS}
 ## Source and author
 
 - [Published paper](${PAPER_DOI_URL}): ${PAPER_AUTHORS.join(", ")}, ${PAPER.shortJournal}, 2026
+- [Preprint](${PREPRINT_DOI_URL}): ${PREPRINT_AUTHORS.join(", ")}, Zenodo, 2026
 - [GitHub repository](${REPO_URL})
 - [Archived code](${CODE_DOI_URL}): DOI ${CODE_DOI}
 - [Tanish Poddar](https://tanisheesh.in), ${CONTACT_EMAIL}

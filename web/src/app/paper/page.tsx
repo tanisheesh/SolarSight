@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { AuthorList, CiteSection } from "@/components/features/paper-parts";
 import { ButtonLink } from "@/components/ui/button-link";
 import { JsonLd } from "@/components/ui/json-ld";
 import { TextLink } from "@/components/ui/text-link";
@@ -31,19 +32,7 @@ export default function PaperPage() {
       <h1 className="max-w-3xl text-3xl leading-tight font-semibold tracking-tight">
         {PAPER.title}
       </h1>
-      <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-quiet">
-        {PAPER.authors.map(({ name, orcid }) => (
-          <li key={name}>
-            {name}
-            {orcid && (
-              <>
-                {" "}
-                (<TextLink href={orcid}>ORCID</TextLink>)
-              </>
-            )}
-          </li>
-        ))}
-      </ul>
+      <AuthorList authors={PAPER.authors} />
       <p className="mt-1 text-quiet">
         {PAPER.journal} ({PAPER.shortJournal}), volume {PAPER.volume}, issue {PAPER.issue},{" "}
         <time dateTime={PAPER.published}>October 2026</time>
@@ -70,21 +59,12 @@ export default function PaperPage() {
           as the map layer “Published score”.
         </p>
         <p className="mt-4 leading-7 text-quiet">
-          The <TextLink href={docUrl("docs/RESULTS.md")}>results</TextLink> of the new version have
-          their own <TextLink href={docUrl("docs/PROTOCOL.md")}>protocol</TextLink>. The code is
-          archived at DOI <TextLink href={CODE_DOI_URL}>{CODE_DOI}</TextLink>.
+          A <TextLink href="/preprint">preprint</TextLink> describes the new version and its{" "}
+          <TextLink href={docUrl("docs/RESULTS.md")}>results</TextLink>. The code is archived at DOI{" "}
+          <TextLink href={CODE_DOI_URL}>{CODE_DOI}</TextLink>.
         </p>
       </section>
-      <section className="mt-12 max-w-2xl">
-        <h2 className="text-lg font-semibold">Cite the paper</h2>
-        <pre
-          tabIndex={0}
-          aria-label="BibTeX entry"
-          className="mt-3 overflow-x-auto rounded-md border border-line bg-panel p-4 text-[13px] leading-6"
-        >
-          {PAPER_BIBTEX}
-        </pre>
-      </section>
+      <CiteSection bibtex={PAPER_BIBTEX} />
     </main>
   );
 }

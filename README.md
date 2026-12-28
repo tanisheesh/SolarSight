@@ -32,6 +32,7 @@
   <img src="https://img.shields.io/badge/uv-DE5FE9?style=flat-square&logo=uv&logoColor=white" alt="uv">
   <a href="https://doi.org/10.55041/ISJEM08720"><img src="https://img.shields.io/badge/Paper-10.55041%2FISJEM08720-1F6FEB?style=flat-square" alt="Paper DOI"></a>
   <a href="https://doi.org/10.5281/zenodo.25712177"><img src="https://img.shields.io/badge/Code-10.5281%2Fzenodo.25712177-1F6FEB?style=flat-square" alt="Code DOI"></a>
+  <a href="https://doi.org/10.5281/zenodo.25716608"><img src="https://img.shields.io/badge/Preprint-10.5281%2Fzenodo.25716608-1F6FEB?style=flat-square" alt="Preprint DOI"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-0F766E?style=flat-square" alt="License"></a>
   <a href="https://github.com/sponsors/tanisheesh"><img src="https://img.shields.io/badge/Sponsor-GitHub_Sponsors-EA4AAA?style=flat-square&logo=githubsponsors&logoColor=white" alt="Sponsor"></a>
   <a href="https://buymeacoffee.com/tanisheesh"><img src="https://img.shields.io/badge/Buy_Me_a_Coffee-FFDD00?style=flat-square&logo=buymeacoffee&logoColor=black" alt="Buy Me a Coffee"></a>
@@ -135,6 +136,19 @@ Roof slopes and trees from laser scans, and a comparison with the output of real
   number  = {10},
   year    = {2026},
   doi     = {10.55041/ISJEM08720}
+}
+```
+
+The method and the checks of this version are in a [preprint](https://doi.org/10.5281/zenodo.25716608):
+
+```bibtex
+@misc{solarsight_preprint_2026,
+  author    = {Poddar, Tanish and Maurya, Palak},
+  title     = {Ranking the rooftops of a neighbourhood by solar energy with open data: five checks of the inputs},
+  year      = {2026},
+  publisher = {Zenodo},
+  doi       = {10.5281/zenodo.25716608},
+  note      = {Preprint}
 }
 ```
 

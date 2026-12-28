@@ -9,7 +9,7 @@ test("crawlers find the sitemap, and every page in it works", async ({ request }
 
   const sitemap = await (await request.get("/sitemap.xml")).text();
   const pages = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1] ?? "");
-  expect(pages.length).toBe(6);
+  expect(pages.length).toBe(7);
   for (const page of pages) {
     const { pathname } = new URL(page);
     expect((await request.get(pathname)).status()).toBe(200);
@@ -24,7 +24,7 @@ test("the IndexNow route shows a key only if one is set", async ({ request }) =>
 
 test("each page has its own title, description and address", async ({ page }) => {
   const seen = new Set<string>();
-  for (const path of ["/", "/app", "/paper", "/privacy", "/terms"]) {
+  for (const path of ["/", "/app", "/paper", "/preprint", "/privacy", "/terms"]) {
     await page.goto(path);
     const title = await page.title();
     expect(title.length).toBeLessThan(60);
@@ -37,7 +37,7 @@ test("each page has its own title, description and address", async ({ page }) =>
     const robots = await page.locator('meta[name="robots"]').getAttribute("content");
     expect(robots).toBe("index, follow, max-image-preview:large");
   }
-  expect(seen.size).toBe(5);
+  expect(seen.size).toBe(6);
 });
 
 test("the preview image and the structured data are valid", async ({ page, request }) => {
@@ -68,6 +68,16 @@ test("Google Scholar finds the paper with all authors", async ({ page }) => {
   await expect(tag("author")).toHaveCount(3);
   await expect(tag("doi")).toHaveAttribute("content", "10.55041/ISJEM08720");
   await expect(tag("publication_date")).toHaveAttribute("content", "2026/10");
+});
+
+test("Google Scholar finds the preprint and its PDF", async ({ page, request }) => {
+  await page.goto("/preprint");
+  const tag = (name: string) => page.locator(`meta[name="citation_${name}"]`);
+  await expect(tag("author")).toHaveCount(2);
+  await expect(tag("doi")).toHaveAttribute("content", "10.5281/zenodo.25716608");
+  await expect(tag("pdf_url")).toHaveAttribute("content", `${SITE}/preprint.pdf`);
+  const pdf = await request.get("/preprint.pdf");
+  expect(pdf.headers()["content-type"]).toBe("application/pdf");
 });
 
 test("the content policy blocks foreign scripts", async ({ request }) => {

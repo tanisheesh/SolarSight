@@ -33,6 +33,11 @@
       "identifier": "10.55041/ISJEM08720",
       "relation": "isSupplementTo",
       "scheme": "doi"
+    },
+    {
+      "identifier": "10.5281/zenodo.25716608",
+      "relation": "isSupplementTo",
+      "scheme": "doi"
     }
   ]
 }

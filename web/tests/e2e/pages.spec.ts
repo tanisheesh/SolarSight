@@ -7,6 +7,7 @@ const PAGES = [
     (view) => ({ path: `/app${view}`, status: 200 }),
   ),
   { path: "/paper", status: 200 },
+  { path: "/preprint", status: 200 },
   { path: "/privacy", status: 200 },
   { path: "/terms", status: 200 },
   { path: "/no-such-page", status: 404 },

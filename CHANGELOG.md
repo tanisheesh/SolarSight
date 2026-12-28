@@ -11,6 +11,7 @@ This format is based on [Keep a Changelog](https://keepachangelog.com), and vers
 ### Added
 
 - The DOI of the archived code in the citation files and on the website
+- A preprint on the method and the checks of this version, with its own page and [DOI](https://doi.org/10.5281/zenodo.25716608)
 
 ---
 

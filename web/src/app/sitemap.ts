@@ -12,6 +12,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
       priority: 0.9,
     },
     { url: `${SITE_URL}/paper`, lastModified: LAST_UPDATED, priority: 0.8 },
+    { url: `${SITE_URL}/preprint`, lastModified: LAST_UPDATED, priority: 0.8 },
     { url: `${SITE_URL}/api-docs`, lastModified: LAST_UPDATED, priority: 0.3 },
     { url: `${SITE_URL}/privacy`, lastModified: LAST_UPDATED, priority: 0.3 },
     { url: `${SITE_URL}/terms`, lastModified: LAST_UPDATED, priority: 0.3 },

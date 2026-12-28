@@ -47,6 +47,11 @@
     {
       "matchUpdateTypes": ["major"],
       "addLabels": ["major"]
+    },
+    {
+      "description": "The model needs h5py, which has no build for newer versions yet",
+      "matchPackageNames": ["python"],
+      "allowedVersions": "<3.14"
     }
   ]
 }

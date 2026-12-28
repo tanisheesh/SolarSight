@@ -17,7 +17,7 @@ const SECTIONS = [
   },
   {
     heading: "Who else sees it",
-    body: "Our server asks OpenStreetMap, Google Earth Engine and NASA POWER for data about the area, and OpenStreetMap for the place. They see our server, not you.",
+    body: "Our server asks OpenStreetMap, Google Earth Engine and NASA POWER for data about the area, and OpenStreetMap for the place. When OpenStreetMap does not know the name, our server asks Photon, a search that also finds similar names. They see our server, not you.",
   },
   {
     heading: "The background map",

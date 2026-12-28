@@ -217,7 +217,7 @@ def places(
     limit: Annotated[HourlyLimit, Depends(get_place_limit)],
     q: Annotated[str, Query(min_length=2, max_length=120)],
 ) -> list[Place]:
-    """Find a place by its name (OpenStreetMap Nominatim)."""
+    """Find a place by its name (OpenStreetMap, through Nominatim and Photon)."""
     if wait := limit.seconds_to_wait(address):
         raise TooManyRequestsError(wait)
     found = find_places(client, q)

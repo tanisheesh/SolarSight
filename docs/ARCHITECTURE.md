@@ -11,7 +11,7 @@ reasons behind the choices, see [DECISIONS.md](DECISIONS.md).
 |---|---|---|
 | Model | Python 3.12, pvlib, Shapely, GeoPandas, NumPy | One package, `src/solarsight` |
 | Satellite data | Google Earth Engine | Open Buildings footprints and heights, Sentinel-2 clouds and greenness, MODIS temperature, ESA WorldCover, Copernicus DEM |
-| Map data | OpenStreetMap | Buildings through Overpass, place names through Nominatim |
+| Map data | OpenStreetMap | Buildings through Overpass, place names through Nominatim, then Photon for similar names |
 | Sunlight and weather | NASA POWER | Hours of the last full year, months since 2001 |
 | API | FastAPI | Four routes, no database |
 | Website | Next.js, TypeScript, Tailwind CSS, MapLibre GL | In `web/`. Map tiles from OpenFreeMap |

@@ -139,6 +139,7 @@ SolarSight runs on free plans.
 | Vercel function | 120 seconds per call (set here), 4.5 MB per answer | 10 to 15 seconds, about 0.75 KB per roof. The limit of 2,500 roofs stays near 1.9 MB |
 | Google Earth Engine | [150 EECU-hours a month](https://developers.google.com/earth-engine/guides/noncommercial_tiers) in the Community tier. Above it, requests become slower and are not cut off | Four reads at the same time. The compute time has not been measured |
 | OpenStreetMap | Shared public servers with a [usage policy](https://operations.osmfoundation.org/policies/nominatim/) | One building request. One place request per search |
+| Photon | Shared public server, [fair use](https://photon.komoot.io) | At most two requests, only when OpenStreetMap finds no place |
 | NASA POWER | No key | Two requests |
 
 A finished answer stays in the cache for a day, so a repeated area costs nothing.

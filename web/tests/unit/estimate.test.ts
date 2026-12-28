@@ -82,7 +82,14 @@ describe("published score", () => {
 
 describe("input and output", () => {
   it("rejects an incomplete answer", () => {
-    for (const broken of [null, {}, { ...demo, buildings: { features: [] } }]) {
+    for (const broken of [
+      null,
+      {},
+      { ...demo, buildings: { features: [] } },
+      { ...demo, solar: { ...demo.solar, tilt_degrees: undefined } },
+      { ...demo, climate: { ...demo.climate, years: undefined } },
+      { ...demo, seasons: {} },
+    ]) {
       expect(() => parseAnalysis(broken)).toThrow("not complete");
     }
   });

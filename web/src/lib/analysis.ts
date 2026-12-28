@@ -114,6 +114,38 @@ function isNumbers(value: unknown, length: number): boolean {
   return Array.isArray(value) && value.length === length && value.every(Number.isFinite);
 }
 
+const SOLAR_NUMBERS = [
+  "weather_year",
+  "ghi_kwh_m2",
+  "plane_kwh_m2",
+  "tilt_degrees",
+  "azimuth_degrees",
+  "row_density",
+  "yield_kwh_per_kw",
+  "low_year_factor",
+] as const satisfies readonly (keyof Solar)[];
+
+function isClimate(value: unknown): boolean {
+  return (
+    isRecord(value) &&
+    isNumbers(value.monthly_ghi_kwh_m2, 12) &&
+    isNumbers(value.monthly_plane_kwh_m2, 12) &&
+    isNumbers(value.monthly_temperature_c, 12) &&
+    Array.isArray(value.years) &&
+    isNumbers(value.yearly_ghi_kwh_m2, value.years.length)
+  );
+}
+
+function isSeasons(value: unknown): boolean {
+  return (
+    isRecord(value) &&
+    ["views", "cloudy_share", "surface_temperature_c"].every((name) => {
+      const months = value[name];
+      return Array.isArray(months) && months.length === 12;
+    })
+  );
+}
+
 function hasCommonParts(value: unknown): value is Record<string, unknown> {
   return (
     isRecord(value) &&
@@ -122,10 +154,12 @@ function hasCommonParts(value: unknown): value is Record<string, unknown> {
       Number.isFinite((value.bbox as Record<string, unknown>)[side]),
     ) &&
     isRecord(value.panels) &&
+    Number.isFinite(value.panels.module_area_m2) &&
     isRecord(value.solar) &&
+    SOLAR_NUMBERS.every((name) => Number.isFinite((value.solar as Solar)[name])) &&
     isNumbers(value.solar.monthly_yield_kwh_per_kw, 12) &&
-    isRecord(value.climate) &&
-    isNumbers(value.climate.monthly_ghi_kwh_m2, 12) &&
+    isClimate(value.climate) &&
+    (value.seasons === null || isSeasons(value.seasons)) &&
     Array.isArray(value.warnings)
   );
 }

@@ -73,8 +73,54 @@
   background: linear-gradient(to right, var(--ramp-low), var(--ramp-middle), var(--ramp-high));
 }
 
+/* The workspace uses the whole screen. The header and the footer line up with it. */
+:root {
+  --frame: 72rem;
+}
+
+:root:has(main[data-wide]) {
+  --frame: 96rem;
+}
+
 @media (prefers-reduced-motion: no-preference) {
   html {
     scroll-behavior: smooth;
+  }
+}
+
+/* The name of a roof under the pointer. The library brings its own light colours. */
+.maplibregl-popup {
+  pointer-events: none;
+}
+
+.maplibregl-popup .maplibregl-popup-content {
+  background: var(--ink);
+  color: var(--page);
+  padding: 0.35rem 0.6rem;
+  font: 500 0.8125rem / 1.3 var(--font-sans, sans-serif);
+  box-shadow: none;
+}
+
+.maplibregl-popup .maplibregl-popup-tip {
+  display: none;
+}
+
+@page {
+  margin: 15mm;
+}
+
+@media print {
+  :root {
+    print-color-adjust: exact;
+    color-scheme: light;
+    --page: #ffffff;
+    --panel: #ffffff;
+    --line: #cfc7bb;
+    --ink: #231a10;
+    --quiet: #655848;
+    --accent: #b45309;
+    --ramp-low: #f3d3a2;
+    --ramp-middle: #d4852a;
+    --ramp-high: #6b2f05;
   }
 }

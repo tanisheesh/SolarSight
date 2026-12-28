@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import { AccuracyTable } from "@/components/features/accuracy";
-import { Explorer } from "@/components/features/explorer/explorer";
+import { ToolPicture } from "@/components/features/tool-picture";
+import { ButtonLink } from "@/components/ui/button-link";
 import { JsonLd } from "@/components/ui/json-ld";
 import { Section } from "@/components/ui/section";
 import { TextLink } from "@/components/ui/text-link";
+import { type View, VIEWS } from "@/lib/views";
 import { YIELD } from "@/data/study";
 import { DESCRIPTION, docUrl, TAGLINE } from "@/lib/site";
 import { homeJsonLd } from "@/lib/structured-data";
@@ -12,6 +14,33 @@ export const metadata: Metadata = {
   description: DESCRIPTION,
   alternates: { canonical: "/" },
 };
+
+const USE = [
+  {
+    title: "Choose an area",
+    text: "Search for a place or type its coordinates, and set the size: up to 1 km² of roofs or 100 km² of open land.",
+  },
+  {
+    title: "Wait a few seconds",
+    text: "Buildings, heights, sunlight and satellite views come from open sources. An area takes 10 to 40 seconds.",
+  },
+  {
+    title: "Compare and decide",
+    text: "Filter the roofs, set your own prices, plan a budget, and send a link that opens the same area.",
+  },
+] as const;
+
+const VIEW_TEXTS: readonly (readonly [View, string])[] = [
+  ["map", "Each roof coloured by energy, shade, height, clouds and more."],
+  ["roofs", "Search, filter and sort the list, and put four roofs side by side."],
+  ["shade", "Which building stands in the light, from where, and in which months."],
+  ["charts", "How the roofs are spread, and statistics of every number."],
+  ["sunlight", "Sunlight, heat and clouds by month, and every year since 2001."],
+  ["budget", "Cost, payback and balance, and the roofs that fit into your budget."],
+  ["land", "How much ground is free and not steep, and what a solar park would make."],
+  ["check", "Your own measurements next to the estimates."],
+  ["report", "All files one by one or as a ZIP, and a report to print."],
+];
 
 const STEPS = [
   {
@@ -47,13 +76,54 @@ export default function HomePage() {
       <h1 className="max-w-3xl text-3xl leading-tight font-semibold tracking-tight sm:text-5xl">
         {TAGLINE}
       </h1>
-      <p className="mt-4 mb-10 max-w-2xl text-lg leading-8 text-quiet">
+      <p className="mt-4 max-w-2xl text-lg leading-8 text-quiet">
         SolarSight finds every roof in a neighbourhood, estimates the energy that solar panels on it
-        would make, and ranks them. You see Kattankulathur near Chennai. Any other place works too.
+        would make, and ranks them. Free, without an account, for almost any place on Earth.
       </p>
-      <Explorer />
+      <div className="mt-7 mb-10 flex flex-wrap gap-3">
+        <ButtonLink href="/app">Open the tool</ButtonLink>
+        <ButtonLink href="#method" variant="secondary">
+          How it works
+        </ButtonLink>
+      </div>
+      <ToolPicture />
+      <p className="mt-3 text-sm text-quiet">
+        Kattankulathur near Chennai, 438 roofs. The tool opens with this area.
+      </p>
 
       <div className="mt-20">
+        <Section id="use" title="From a place to a plan">
+          <ol className="grid gap-x-10 gap-y-8 sm:grid-cols-3">
+            {USE.map(({ title, text }, index) => (
+              <li key={title}>
+                <p className="text-sm text-quiet tabular-nums">Step {index + 1}</p>
+                <h3 className="mt-1 font-semibold">{title}</h3>
+                <p className="mt-1 leading-7 text-quiet">{text}</p>
+              </li>
+            ))}
+          </ol>
+        </Section>
+
+        <Section
+          id="views"
+          title="What you can look at"
+          intro="Every view has its own data to download, as CSV, Excel, GeoJSON, KML, an image or a printed report."
+        >
+          <ul className="border-t border-line sm:columns-2 sm:gap-x-12">
+            {VIEW_TEXTS.map(([view, text]) => (
+              <li key={view} className="break-inside-avoid border-b border-line py-3 leading-7">
+                <a
+                  href={`/app#${view}`}
+                  className="font-semibold underline-offset-4 hover:underline"
+                >
+                  {VIEWS[view]}
+                </a>
+                <p className="text-quiet">{text}</p>
+              </li>
+            ))}
+          </ul>
+        </Section>
+
         <Section id="method" title="How it works">
           <ol className="grid gap-x-10 gap-y-8 sm:grid-cols-2">
             {STEPS.map(({ title, text }) => (

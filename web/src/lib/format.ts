@@ -17,8 +17,9 @@ export function formatPower(kw: number): string {
 
 /** Rupees in lakh and crore, as they are read in India. */
 export function formatRupees(value: number): string {
-  if (Math.abs(value) >= 1e7) return `₹${(value / 1e7).toFixed(2)} crore`;
-  if (Math.abs(value) >= 1e5) return `₹${(value / 1e5).toFixed(2)} lakh`;
+  if (value < 0) return `−${formatRupees(-value)}`;
+  if (value >= 1e7) return `₹${(value / 1e7).toFixed(2)} crore`;
+  if (value >= 1e5) return `₹${(value / 1e5).toFixed(2)} lakh`;
   return `₹${formatWhole(value)}`;
 }
 

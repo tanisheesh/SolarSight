@@ -13,11 +13,12 @@ import {
 interface SummaryProps {
   analysis: Analysis;
   totals: Totals;
+  /** Roofs without a known height, so without a known shade. */
+  unknown: number;
 }
 
-export function Summary({ analysis, totals }: SummaryProps) {
+export function Summary({ analysis, totals, unknown }: SummaryProps) {
   const dimYear = totals.annualKwh * analysis.solar.low_year_factor;
-  const unknown = analysis.totals.without_height;
   return (
     <div>
       <p className="text-4xl font-semibold tracking-tight tabular-nums">
@@ -40,7 +41,8 @@ export function Summary({ analysis, totals }: SummaryProps) {
       </div>
       {unknown > 0 ? (
         <p className="mt-3 text-sm text-quiet">
-          {formatWhole(unknown)} roofs have no height data, so no shade is counted for them.
+          {formatWhole(unknown)} of these roofs have no height data, so no shade is counted for
+          them.
         </p>
       ) : null}
       {analysis.warnings.map((warning) => (

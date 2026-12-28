@@ -9,7 +9,7 @@ test("crawlers find the sitemap, and every page in it works", async ({ request }
 
   const sitemap = await (await request.get("/sitemap.xml")).text();
   const pages = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1] ?? "");
-  expect(pages.length).toBe(5);
+  expect(pages.length).toBe(6);
   for (const page of pages) {
     const { pathname } = new URL(page);
     expect((await request.get(pathname)).status()).toBe(200);
@@ -24,7 +24,7 @@ test("the IndexNow route shows a key only if one is set", async ({ request }) =>
 
 test("each page has its own title, description and address", async ({ page }) => {
   const seen = new Set<string>();
-  for (const path of ["/", "/paper", "/privacy", "/terms"]) {
+  for (const path of ["/", "/app", "/paper", "/privacy", "/terms"]) {
     await page.goto(path);
     const title = await page.title();
     expect(title.length).toBeLessThan(60);
@@ -37,7 +37,7 @@ test("each page has its own title, description and address", async ({ page }) =>
     const robots = await page.locator('meta[name="robots"]').getAttribute("content");
     expect(robots).toBe("index, follow, max-image-preview:large");
   }
-  expect(seen.size).toBe(4);
+  expect(seen.size).toBe(5);
 });
 
 test("the preview image and the structured data are valid", async ({ page, request }) => {

@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 const SECTIONS = [
   {
     heading: "What you send",
-    body: "When you analyse an area, its corners go to our server. When you search for a place, the text goes there too. Neither is stored in a database or linked to you. The answer for an area can stay in a public cache for a day, without any sign of who asked.",
+    body: "When you analyse an area, its corners go to our server. When you search for a place, the text goes there too. Neither is stored in a database or linked to you. The answer for an area can stay in a public cache for a day, without any sign of who asked. Files that you open or compare in the workspace stay in your browser.",
   },
   {
     heading: "Who else sees it",

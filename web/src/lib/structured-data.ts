@@ -55,7 +55,7 @@ export const homeJsonLd = {
       "@type": "WebApplication",
       "@id": `${SITE_URL}/#app`,
       name: SITE_NAME,
-      url: SITE_URL,
+      url: `${SITE_URL}/app`,
       description: DESCRIPTION,
       applicationCategory: "UtilitiesApplication",
       operatingSystem: "Any",

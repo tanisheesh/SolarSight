@@ -1,7 +1,9 @@
 import type { Analysis } from "@/lib/analysis";
 import { type Estimate, roofLabel } from "@/lib/estimate";
+import { classLabel } from "@/lib/measures";
+import { type Cell, escapeXml, type Row } from "@/lib/table";
 
-const COLUMNS: readonly [string, (roof: Estimate) => string | number | null][] = [
+const COLUMNS: readonly [string, (roof: Estimate) => Cell][] = [
   ["Rank", (roof) => roof.rank],
   ["Building ID", (roof) => roof.id],
   ["Name", (roof) => roof.name],
@@ -10,23 +12,27 @@ const COLUMNS: readonly [string, (roof: Estimate) => string | number | null][] =
   ["Panels", (roof) => roof.panels],
   ["Capacity (kW)", (roof) => Number(roof.capacity_kw.toFixed(2))],
   ["Energy (kWh/year)", (roof) => Math.round(roof.annual_kwh)],
+  ["Energy per kW (kWh/year)", (roof) => roof.yield_kwh_per_kw],
   ["Shading loss (share)", (roof) => roof.shading_loss],
   ["Height (m)", (roof) => roof.height_m],
+  ["Cloudy views (share)", (roof) => roof.cloud_frequency],
+  ["NDVI within 10 m", (roof) => roof.ndvi_nearby],
   ["Cost (INR)", (roof) => Math.round(roof.cost)],
   ["Payback (years)", (roof) => (roof.payback === null ? null : Number(roof.payback.toFixed(1)))],
-  ["Score of the published method", (roof) => roof.paper_score],
+  ["Net gain over the lifetime (INR)", (roof) => Math.round(roof.lifetimeNet)],
+  ["CO2 avoided (t/year)", (roof) => Number(roof.co2Tonnes.toFixed(2))],
+  [
+    "Score of the published method",
+    (roof) => (roof.paper_score === null ? null : Number(roof.paper_score.toFixed(3))),
+  ],
+  ["Class of that score", classLabel],
 ];
 
-/** Names come from a public map. A leading = would run as a formula in a spreadsheet. */
-function cell(value: string | number | null): string {
-  if (typeof value !== "string") return value === null ? "" : String(value);
-  const safe = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
-  return /[",\n]/.test(safe) ? `"${safe.replaceAll('"', '""')}"` : safe;
-}
-
-export function toCsv(roofs: readonly Estimate[]): string {
-  const lines = roofs.map((roof) => COLUMNS.map(([, read]) => cell(read(roof))).join(","));
-  return [COLUMNS.map(([heading]) => heading).join(","), ...lines].join("\n") + "\n";
+export function roofRows(roofs: readonly Estimate[]): Row[] {
+  return [
+    COLUMNS.map(([heading]) => heading),
+    ...roofs.map((roof) => COLUMNS.map(([, read]) => read(roof))),
+  ];
 }
 
 export function toGeoJson(analysis: Analysis, roofs: readonly Estimate[]): string {
@@ -35,10 +41,6 @@ export function toGeoJson(analysis: Analysis, roofs: readonly Estimate[]): strin
     properties: roofs[index],
   }));
   return JSON.stringify({ type: "FeatureCollection", features });
-}
-
-function escapeXml(text: string): string {
-  return text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 }
 
 export function toKml(analysis: Analysis, roofs: readonly Estimate[]): string {
@@ -58,13 +60,4 @@ export function toKml(analysis: Analysis, roofs: readonly Estimate[]): string {
     return `<Placemark><name>${escapeXml(roofLabel(roof))}</name><description>${text}</description><MultiGeometry>${shapes.join("")}</MultiGeometry></Placemark>`;
   });
   return `<?xml version="1.0" encoding="UTF-8"?>\n<kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>SolarSight</name>${marks.join("")}</Document></kml>\n`;
-}
-
-export function download(filename: string, type: string, content: string): void {
-  const url = URL.createObjectURL(new Blob([content], { type }));
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = filename;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

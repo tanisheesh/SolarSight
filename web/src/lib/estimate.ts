@@ -3,16 +3,35 @@ import type { Analysis, Roof } from "@/lib/analysis";
 /** What a visitor can change. The defaults are those of src/solarsight/models.py. */
 export interface Assumptions {
   usableFraction: number;
+  moduleWatts: number;
   costPerKw: number;
   tariff: number;
+  maintenance: number;
+  degradation: number;
+  lifetimeYears: number;
+  co2KgPerKwh: number;
+  /** The published score: weight of the sunlight, and where its classes start. */
+  sunWeight: number;
+  highFrom: number;
+  mediumFrom: number;
 }
 
-export const DEFAULTS: Assumptions = { usableFraction: 0.7, costPerKw: 50_000, tariff: 8 };
+export const DEFAULTS: Assumptions = {
+  usableFraction: 0.7,
+  moduleWatts: 350,
+  costPerKw: 50_000,
+  tariff: 8,
+  maintenance: 0.01,
+  degradation: 0.005,
+  lifetimeYears: 25,
+  co2KgPerKwh: 0.71,
+  sunWeight: 0.7,
+  highFrom: 0.7,
+  mediumFrom: 0.4,
+};
 
-const MAINTENANCE = 0.01;
-const DEGRADATION = 0.005;
-const LIFETIME_YEARS = 25;
-const CO2_KG_PER_KWH = 0.71;
+export const CLASSES = { high: "High", medium: "Medium", low: "Low" } as const;
+export type ScoreClass = keyof typeof CLASSES;
 
 export interface Money {
   cost: number;
@@ -21,48 +40,89 @@ export interface Money {
   co2Tonnes: number;
 }
 
-export interface Estimate extends Roof, Money {}
+export interface Estimate extends Roof, Money {
+  score_class: ScoreClass | null;
+}
 
 /** The same sum as src/solarsight/money.py. */
 export function money(capacityKw: number, annualKwh: number, assumptions: Assumptions): Money {
-  const cost = capacityKw * assumptions.costPerKw;
-  let balance = -cost;
+  const balances = yearlyBalance(capacityKw, annualKwh, assumptions);
   let payback: number | null = null;
-  for (let year = 0; year < LIFETIME_YEARS; year++) {
-    const energy = annualKwh * (1 - DEGRADATION) ** year;
-    const gain = energy * assumptions.tariff - cost * MAINTENANCE;
-    if (payback === null && gain > 0 && balance + gain >= 0) {
-      payback = year + Math.max(-balance, 0) / gain;
-    }
-    balance += gain;
+  for (let year = 0; year < assumptions.lifetimeYears && payback === null; year++) {
+    const before = balances[year] ?? 0;
+    const gain = (balances[year + 1] ?? 0) - before;
+    if (gain > 0 && before + gain >= 0) payback = year + Math.max(-before, 0) / gain;
   }
-  return { cost, payback, lifetimeNet: balance, co2Tonnes: (annualKwh * CO2_KG_PER_KWH) / 1000 };
+  return {
+    cost: capacityKw * assumptions.costPerKw,
+    payback,
+    lifetimeNet: balances.at(-1) ?? 0,
+    co2Tonnes: (annualKwh * assumptions.co2KgPerKwh) / 1000,
+  };
 }
 
-function estimate(roof: Roof, analysis: Analysis, assumptions: Assumptions): Estimate {
-  const { module_area_m2: moduleArea, module_watts: watts } = analysis.panels;
+/** Money earned minus money spent, on the first day and after each year. */
+export function yearlyBalance(
+  capacityKw: number,
+  annualKwh: number,
+  { costPerKw, tariff, maintenance, degradation, lifetimeYears }: Assumptions,
+): number[] {
+  const cost = capacityKw * costPerKw;
+  const balances = [-cost];
+  let balance = -cost;
+  for (let year = 0; year < lifetimeYears; year++) {
+    balance += annualKwh * (1 - degradation) ** year * tariff - cost * maintenance;
+    balances.push(balance);
+  }
+  return balances;
+}
+
+/** The score of the paper, like src/solarsight/scoring.py. A roof without cloud data has none. */
+function scoreOf(roof: Roof, brightest: number, weight: number): number | null {
+  if (roof.cloud_frequency === null || roof.paper_score === null) return null;
+  if (weight === DEFAULTS.sunWeight) return roof.paper_score;
+  const sunlight = (1 - (roof.shading_loss ?? 0)) / brightest;
+  return weight * sunlight + (1 - weight) * (1 - roof.cloud_frequency);
+}
+
+function classOf(score: number | null, assumptions: Assumptions): ScoreClass | null {
+  if (score === null) return null;
+  if (score >= assumptions.highFrom) return "high";
+  return score >= assumptions.mediumFrom ? "medium" : "low";
+}
+
+function estimate(
+  roof: Roof,
+  analysis: Analysis,
+  assumptions: Assumptions,
+  brightest: number,
+): Estimate {
+  const moduleArea = analysis.panels.module_area_m2;
   const usable = roof.roof_area_m2 * assumptions.usableFraction;
   // The area is rounded, so the panels of the server are exact and this can be one off.
   const panels =
     assumptions.usableFraction === analysis.panels.usable_fraction
       ? roof.panels
       : Math.floor((usable * analysis.solar.row_density) / moduleArea);
-  const capacity = (panels * watts) / 1000;
+  const capacity = (panels * assumptions.moduleWatts) / 1000;
   const energy = capacity * roof.yield_kwh_per_kw;
+  const score = scoreOf(roof, brightest, assumptions.sunWeight);
   return {
     ...roof,
     usable_area_m2: usable,
     panels,
     capacity_kw: capacity,
     annual_kwh: energy,
+    paper_score: score,
+    score_class: classOf(score, assumptions),
     ...money(capacity, energy, assumptions),
   };
 }
 
 export function estimateAll(analysis: Analysis, assumptions: Assumptions): Estimate[] {
-  return analysis.buildings.features.map(({ properties }) =>
-    estimate(properties, analysis, assumptions),
-  );
+  const roofs = analysis.buildings.features.map(({ properties }) => properties);
+  const brightest = roofs.reduce((most, roof) => Math.max(most, 1 - (roof.shading_loss ?? 0)), 0);
+  return roofs.map((roof) => estimate(roof, analysis, assumptions, brightest || 1));
 }
 
 export interface Totals extends Money {
@@ -98,6 +158,8 @@ export const SORTS = {
   energy: "Most energy",
   payback: "Fastest payback",
   shade: "Least shade",
+  area: "Largest roof",
+  score: "Highest published score",
 } as const;
 export type Sort = keyof typeof SORTS;
 
@@ -111,6 +173,9 @@ export function sortRoofs(roofs: readonly Estimate[], sort: Sort): Estimate[] {
         : (a.payback ?? Infinity) - (b.payback ?? Infinity),
     shade: (a: Estimate, b: Estimate) =>
       (a.shading_loss ?? 1) - (b.shading_loss ?? 1) || byEnergy(a, b),
+    area: (a: Estimate, b: Estimate) => b.roof_area_m2 - a.roof_area_m2 || byEnergy(a, b),
+    score: (a: Estimate, b: Estimate) =>
+      (b.paper_score ?? -1) - (a.paper_score ?? -1) || byEnergy(a, b),
   }[sort];
   return [...roofs].sort(compare);
 }

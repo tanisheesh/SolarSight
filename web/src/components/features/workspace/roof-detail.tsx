@@ -9,14 +9,16 @@ import {
   formatWhole,
   formatYears,
 } from "@/lib/format";
+import { classLabel, show } from "@/lib/measures";
 
 interface RoofDetailProps {
   roof: Estimate;
   count: number;
+  lifetimeYears: number;
   onClose: () => void;
 }
 
-export function RoofDetail({ roof, count, onClose }: RoofDetailProps) {
+export function RoofDetail({ roof, count, lifetimeYears, onClose }: RoofDetailProps) {
   return (
     <div>
       <div className="flex items-start justify-between gap-3">
@@ -55,11 +57,20 @@ export function RoofDetail({ roof, count, onClose }: RoofDetailProps) {
             },
             { name: "Cost", value: formatRupees(roof.cost) },
             { name: "Payback", value: formatYears(roof.payback) },
-            { name: "Net gain in 25 years", value: formatRupees(roof.lifetimeNet) },
+            { name: `Net gain in ${lifetimeYears} years`, value: formatRupees(roof.lifetimeNet) },
+            { name: "Published score", value: `${show(roof, "score")} (${classLabel(roof)})` },
             { name: "Outline from", value: roof.source },
           ]}
         />
       </div>
+      <p className="mt-3 flex gap-5 text-[15px] underline underline-offset-4">
+        <a href="#shade" className="inline-flex min-h-11 items-center">
+          Its shade
+        </a>
+        <a href="#budget" className="inline-flex min-h-11 items-center">
+          Its budget
+        </a>
+      </p>
     </div>
   );
 }

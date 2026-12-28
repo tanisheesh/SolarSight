@@ -1,11 +1,12 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { parseAnalysis } from "@/lib/analysis";
-import { boxAround } from "@/lib/area";
+import { boxAround, ROOF_SIZE } from "@/lib/area";
 import { DEFAULTS, estimateAll, money, sortRoofs, sumUp } from "@/lib/estimate";
-import { toCsv, toGeoJson, toKml } from "@/lib/export";
+import { roofRows, toGeoJson, toKml } from "@/lib/export";
 import { formatEnergy, formatRupees, formatSigned } from "@/lib/format";
 import { colorRoofs } from "@/lib/layers";
+import { toCsvText } from "@/lib/table";
 
 const text = readFileSync(
   new URL("../../public/demo/kattankulathur.json", import.meta.url),
@@ -13,6 +14,7 @@ const text = readFileSync(
 );
 const demo = parseAnalysis(JSON.parse(text));
 const roofs = estimateAll(demo, DEFAULTS);
+const everyId = new Set(roofs.map(({ id }) => id));
 
 describe("estimate", () => {
   it("gives the numbers of the server for its assumptions", () => {
@@ -56,6 +58,28 @@ describe("estimate", () => {
   });
 });
 
+describe("published score", () => {
+  it("is the one of the server for the published weight, and follows another weight", () => {
+    expect(roofs.map((roof) => roof.paper_score)).toEqual(
+      demo.buildings.features.map(({ properties }) => properties.paper_score),
+    );
+    const near = estimateAll(demo, { ...DEFAULTS, sunWeight: 0.7000001 });
+    near.forEach((roof, index) => {
+      expect(roof.paper_score).toBeCloseTo(roofs[index]?.paper_score ?? NaN, 2);
+    });
+    const cloudsOnly = estimateAll(demo, { ...DEFAULTS, sunWeight: 0 })[0];
+    expect(cloudsOnly?.paper_score).toBeCloseTo(1 - (cloudsOnly?.cloud_frequency ?? 0), 6);
+  });
+
+  it("puts roofs into the classes that the visitor sets", () => {
+    const strict = estimateAll(demo, { ...DEFAULTS, highFrom: 0.95, mediumFrom: 0.9 });
+    expect(new Set(strict.map((roof) => roof.score_class))).toContain("low");
+    expect(roofs.filter((roof) => (roof.paper_score ?? 0) >= 0.7)).toEqual(
+      roofs.filter((roof) => roof.score_class === "high"),
+    );
+  });
+});
+
 describe("input and output", () => {
   it("rejects an incomplete answer", () => {
     for (const broken of [null, {}, { ...demo, buildings: { features: [] } }]) {
@@ -64,7 +88,7 @@ describe("input and output", () => {
   });
 
   it("makes a square that the API accepts", () => {
-    const { west, south, east, north } = boxAround(80.045, 12.823);
+    const { west, south, east, north } = boxAround(80.045, 12.823, ROOF_SIZE);
     const width = (east - west) * 111.32 * Math.cos((12.823 * Math.PI) / 180);
     expect(width).toBeCloseTo(0.9, 1);
     expect(width * (north - south) * 111.32).toBeLessThan(1);
@@ -73,7 +97,7 @@ describe("input and output", () => {
   it("writes files that other programs can read", () => {
     const first = roofs[0];
     if (!first) throw new Error("no roof");
-    const csv = toCsv([{ ...first, name: '=HYPERLINK("x"), Hall' }]).split("\n");
+    const csv = toCsvText(roofRows([{ ...first, name: '=HYPERLINK("x"), Hall' }])).split("\n");
     expect(csv[1]).toContain(`"'=HYPERLINK(""x""), Hall"`);
     expect(JSON.parse(toGeoJson(demo, roofs)).features).toHaveLength(roofs.length);
     const kml = toKml(demo, [{ ...first, name: "A & <B>" }]);
@@ -81,14 +105,12 @@ describe("input and output", () => {
   });
 
   it("colours roofs from 0 to 1, and -1 without data", () => {
-    const { collection } = colorRoofs(demo.buildings, roofs, "energy");
-    const values = collection.features.map(
-      ({ properties }) => (properties as unknown as { value: number }).value,
-    );
+    const { collection } = colorRoofs(demo.buildings, roofs, "energy", everyId);
+    const values = collection.features.map(({ properties }) => properties.value);
     expect(Math.min(...values)).toBe(0);
     expect(Math.max(...values)).toBe(1);
     const unknown = roofs.map((roof) => ({ ...roof, paper_score: null }));
-    expect(colorRoofs(demo.buildings, unknown, "score").low).toBe("no data");
+    expect(colorRoofs(demo.buildings, unknown, "score", everyId).low).toBe("no data");
   });
 
   it("formats numbers", () => {

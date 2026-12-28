@@ -1,11 +1,11 @@
 "use client";
 
 import type { FeatureCollection } from "geojson";
-import type { GeoJSONSource, Map as MapLibreMap } from "maplibre-gl";
+import type { GeoJSONSource, LngLat, Map as MapLibreMap, Popup } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { useEffect, useRef, useState } from "react";
-import type { Box, RoofCollection } from "@/lib/analysis";
-import { boxAround, boxFeature } from "@/lib/area";
+import type { Box } from "@/lib/analysis";
+import { boxAround, boxFeature, type Size } from "@/lib/area";
 import { NO_DATA, RAMPS } from "@/lib/layers";
 
 const STYLES = {
@@ -19,15 +19,18 @@ const CREDIT =
 type Scheme = keyof typeof STYLES;
 
 interface SolarMapProps {
-  roofs: RoofCollection;
+  /** Features with an `id`, a `value` from 0 to 1 and a `label`. */
+  roofs: FeatureCollection;
   area: Box;
   selectedId: string | null;
   onSelect: (id: string) => void;
-  /** While choosing, a square in the middle of the map shows what would be analysed. */
-  choosing: boolean;
+  /** While choosing, a box of this size in the middle shows what would be analysed. */
+  choice: Size | null;
   onMove: (longitude: number, latitude: number) => void;
   /** Changing it moves the map there, for example after a search. */
   target: { longitude: number; latitude: number } | null;
+  /** Called with the map when it can be drawn on, and with null when it goes away. */
+  onReady?: (map: MapLibreMap | null) => void;
 }
 
 function addLayers(map: MapLibreMap, scheme: Scheme): void {
@@ -69,7 +72,7 @@ function fit(map: MapLibreMap, area: Box, animate: boolean): void {
 }
 
 export function SolarMap(props: SolarMapProps) {
-  const { roofs, area, selectedId, choosing, target } = props;
+  const { roofs, area, selectedId, choice, target, onReady } = props;
   const container = useRef<HTMLDivElement>(null);
   const [map, setMap] = useState<MapLibreMap | null>(null);
   const [failed, setFailed] = useState(false);
@@ -87,7 +90,7 @@ export function SolarMap(props: SolarMapProps) {
     const dark = window.matchMedia("(prefers-color-scheme: dark)");
 
     async function start(element: HTMLDivElement) {
-      const { Map, NavigationControl, setWorkerUrl } = await import("maplibre-gl");
+      const { Map, NavigationControl, Popup, setWorkerUrl } = await import("maplibre-gl");
       if (stopped) return;
       setWorkerUrl("/maplibre/maplibre-gl-worker.mjs");
       const scheme: Scheme = dark.matches ? "dark" : "light";
@@ -113,12 +116,19 @@ export function SolarMap(props: SolarMapProps) {
         const id: unknown = event.features?.[0]?.properties.id;
         if (typeof id === "string") latest.current.onSelect(id);
       });
-      created.on("mousemove", "roofs", () => (created.getCanvas().style.cursor = "pointer"));
-      created.on("mouseleave", "roofs", () => (created.getCanvas().style.cursor = ""));
+      const hint = new Popup({ closeButton: false, closeOnClick: false, offset: 10 });
+      created.on("mousemove", "roofs", (event) => {
+        created.getCanvas().style.cursor = "pointer";
+        showHint(created, hint, event.features?.[0]?.properties.label, event.lngLat);
+      });
+      created.on("mouseleave", "roofs", () => {
+        created.getCanvas().style.cursor = "";
+        hint.remove();
+      });
       created.on("move", () => {
         const { lng, lat } = created.getCenter();
         latest.current.onMove(lng, lat);
-        if (latest.current.choosing) drawChoice(created);
+        drawChoice(created, latest.current.choice);
       });
     }
 
@@ -155,12 +165,22 @@ export function SolarMap(props: SolarMapProps) {
 
   useEffect(() => {
     if (!map) return;
-    if (choosing) drawChoice(map);
-    else map.getSource<GeoJSONSource>("choice")?.setData(EMPTY);
-  }, [map, choosing]);
+    drawChoice(map, choice);
+    showChoice(map, choice);
+  }, [map, choice]);
 
   useEffect(() => {
-    if (map && target) map.jumpTo({ center: [target.longitude, target.latitude], zoom: 14.5 });
+    onReady?.(map);
+    return () => onReady?.(null);
+  }, [map, onReady]);
+
+  useEffect(() => {
+    if (!map || !target) return;
+    map.jumpTo({
+      center: [target.longitude, target.latitude],
+      zoom: Math.min(Math.max(map.getZoom(), 12), 15),
+    });
+    showChoice(map, latest.current.choice);
   }, [map, target]);
 
   return (
@@ -168,21 +188,37 @@ export function SolarMap(props: SolarMapProps) {
       <div
         ref={container}
         role="region"
-        aria-label="Map of the roofs. The table below lists the same roofs."
+        aria-label="Map. The view “Roofs” lists the same roofs."
         className="h-full"
       />
       {failed ? (
         <p className="absolute inset-0 grid place-items-center p-6 text-center text-quiet">
-          This browser cannot draw the map. The list of roofs still works.
+          This browser cannot draw the map. All other views still work.
         </p>
       ) : null}
     </div>
   );
 }
 
-function drawChoice(map: MapLibreMap): void {
+function drawChoice(map: MapLibreMap, size: Size | null): void {
   const { lng, lat } = map.getCenter();
-  map.getSource<GeoJSONSource>("choice")?.setData(boxFeature(boxAround(lng, lat)));
+  const data = size ? boxFeature(boxAround(lng, lat, size)) : EMPTY;
+  map.getSource<GeoJSONSource>("choice")?.setData(data);
+}
+
+/** Zoom out when a part of the box would be outside the map. */
+function showChoice(map: MapLibreMap, size: Size | null): void {
+  if (!size) return;
+  const { lng, lat } = map.getCenter();
+  const box = boxAround(lng, lat, size);
+  const view = map.getBounds();
+  if (!view.contains([box.west, box.south]) || !view.contains([box.east, box.north])) {
+    fit(map, box, false);
+  }
+}
+
+function showHint(map: MapLibreMap, hint: Popup, text: unknown, position: LngLat): void {
+  if (typeof text === "string") hint.setLngLat(position).setText(text).addTo(map);
 }
 
 function reducedMotion(): boolean {

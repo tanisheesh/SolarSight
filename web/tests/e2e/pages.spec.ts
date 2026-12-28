@@ -3,6 +3,9 @@ import { expect, test } from "./fixtures";
 
 const PAGES = [
   { path: "/", status: 200 },
+  ...["", "#roofs", "#shade", "#charts", "#sunlight", "#budget", "#land", "#check", "#report"].map(
+    (view) => ({ path: `/app${view}`, status: 200 }),
+  ),
   { path: "/paper", status: 200 },
   { path: "/privacy", status: 200 },
   { path: "/terms", status: 200 },
@@ -23,6 +26,9 @@ for (const { path, status } of PAGES) {
       const response = await page.goto(path, { waitUntil: "networkidle" });
       expect(response?.status()).toBe(status);
       await expect(page.locator("h1")).toHaveCount(1);
+      if (path.startsWith("/app")) {
+        await expect(page.getByRole("navigation", { name: "Views" })).toBeVisible();
+      }
 
       const overflow = await page.evaluate(
         () => document.documentElement.scrollWidth > window.innerWidth,
@@ -39,14 +45,14 @@ for (const { path, status } of PAGES) {
 }
 
 test("the forms and the roof panel are accessible too", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/app#roofs");
   const check = async () => {
     const { violations } = await new AxeBuilder({ page }).analyze();
     expect(violations.map(({ id, nodes }) => `${id}: ${nodes[0]?.html}`)).toEqual([]);
   };
   await page.getByRole("button", { name: "Roof 2", exact: true }).click();
   await check();
-  await page.getByRole("button", { name: "Analyse another area" }).click();
+  await page.getByRole("button", { name: "New area" }).click();
   await check();
 });
 

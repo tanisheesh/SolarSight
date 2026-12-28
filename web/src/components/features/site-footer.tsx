@@ -53,8 +53,8 @@ export function SiteFooter() {
 
   const { dot, label } = STATUS[health];
   return (
-    <footer className="border-t border-line py-5 text-[13px] text-quiet">
-      <div className="mx-auto flex max-w-6xl flex-col px-5 items-center justify-between gap-2 lg:flex-row">
+    <footer className="print:hidden border-t border-line py-5 text-[13px] text-quiet">
+      <div className="mx-auto flex max-w-(--frame) flex-col px-5 items-center justify-between gap-2 lg:flex-row">
         <p>
           © <span suppressHydrationWarning>{new Date().getFullYear()}</span> |{" "}
           <a

@@ -23,9 +23,10 @@ ${AREAS}
 
 ## Pages
 
-- [Home](${SITE_URL}/): map and ranking of the roofs of an area, method, accuracy and limits
+- [Home](${SITE_URL}/): what the tool does, method, accuracy and limits
+- [Workspace](${SITE_URL}/app): the tool itself, with map, ranking, shade, charts, sunlight, budget, open land, a check against measured energy, and a report
 - [Paper](${SITE_URL}/paper): the paper in ISJEM and how to cite it
-- [API Docs](${SITE_URL}/api-docs): analyse an area with one GET request, no key needed
+- [API Docs](${SITE_URL}/api-docs): analyse roofs or open land with one GET request, no key needed
 - [Privacy Policy](${SITE_URL}/privacy): what the website processes
 - [Terms of Use](${SITE_URL}/terms): terms and licences of code and data
 

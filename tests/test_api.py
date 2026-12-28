@@ -81,12 +81,26 @@ def test_an_incomplete_analysis_is_not_cached(api: TestClient) -> None:
         {"east": 80.5},
         {"usable_fraction": 2},
         {"west": "nan"},
+        {"year": 2018},
+        {"year": 2999},
     ],
 )
 def test_bad_input(api: TestClient, change: dict[str, object]) -> None:
     answer = api.get("/api/analyze", params={**AREA, **change})
     assert answer.status_code == 400
     assert answer.json()["error"]
+
+
+def test_land(api: TestClient) -> None:
+    answer = api.get("/api/land", params={**AREA, "year": 2024})
+    assert answer.status_code == 200
+    assert answer.json()["cover"][0]["name"] == "Bare ground"
+    assert answer.json()["seasons"]["year"] == 2024
+    assert "s-maxage" in answer.headers["cache-control"]
+    assert api.get("/api/land", params={**AREA, "east": 85}).status_code == 400
+    use(FakeSources(("land_cover",)), allowed=1)
+    assert api.get("/api/land", params=AREA).headers["cache-control"] == "no-store"
+    assert api.get("/api/land", params=AREA).status_code == 429
 
 
 def test_no_building_and_broken_source(api: TestClient) -> None:
@@ -161,7 +175,7 @@ def test_places_with_the_same_name_are_listed_once(api: TestClient) -> None:
 
 def test_docs_list_the_routes(api: TestClient) -> None:
     paths = api.get("/api/openapi.json").json()["paths"]
-    assert set(paths) == {"/api/health", "/api/analyze", "/api/places"}
+    assert set(paths) == {"/api/health", "/api/analyze", "/api/land", "/api/places"}
     assert api.get("/api/docs").status_code == 200
 
 

@@ -85,6 +85,10 @@ class MoneyAssumptions(Frozen):
     co2_kg_per_kwh: float = Field(0.71, ge=0, le=2)
 
 
+Months = Annotated[list[float], Field(min_length=12, max_length=12)]
+MonthsOrGaps = Annotated[list[float | None], Field(min_length=12, max_length=12)]
+
+
 class SolarSummary(Frozen):
     weather_year: int
     climate_years: str
@@ -94,8 +98,27 @@ class SolarSummary(Frozen):
     azimuth_degrees: float
     row_density: float
     yield_kwh_per_kw: float
-    monthly_yield_kwh_per_kw: list[float] = Field(min_length=12, max_length=12)
+    monthly_yield_kwh_per_kw: Months
     low_year_factor: float
+
+
+class Climate(Frozen):
+    """Sunlight and air temperature through a typical year, and the sunlight of each year."""
+
+    monthly_ghi_kwh_m2: Months
+    monthly_plane_kwh_m2: Months
+    monthly_temperature_c: Months
+    years: list[int]
+    yearly_ghi_kwh_m2: list[float]
+
+
+class Seasons(Frozen):
+    """What satellites saw in each month of one year. A month without a view has no value."""
+
+    year: int
+    views: Annotated[list[int], Field(min_length=12, max_length=12)]
+    cloudy_share: MonthsOrGaps  # Sentinel-2
+    surface_temperature_c: MonthsOrGaps  # MODIS, by day
 
 
 class SkySummary(Frozen):
@@ -124,10 +147,35 @@ class Analysis(Frozen):
     generated_on: str
     panels: PanelAssumptions
     solar: SolarSummary
+    climate: Climate
     sky: SkySummary | None
+    seasons: Seasons | None
     totals: Totals
     footprint_sources: dict[str, int]
     buildings_left_out: int
     warnings: list[str]
     seconds: dict[str, float]
     buildings: dict[str, Any]
+
+
+class LandCover(Frozen):
+    """One kind of land. `gentle_km2` is the part with a slope that panels can stand on."""
+
+    code: int
+    name: str
+    area_km2: float
+    gentle_km2: float
+
+
+class LandAnalysis(Frozen):
+    """Open land: what one kilowatt makes there, and how much of the ground is free."""
+
+    bbox: BBox
+    area_km2: float
+    generated_on: str
+    panels: PanelAssumptions
+    solar: SolarSummary
+    climate: Climate
+    seasons: Seasons | None
+    cover: list[LandCover]
+    warnings: list[str]

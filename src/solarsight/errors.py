@@ -5,8 +5,8 @@ class SolarSightError(Exception):
     """Base class. The text never holds a key, a path or a stack trace."""
 
 
-class InvalidAreaError(SolarSightError):
-    """The requested area cannot be analysed."""
+class InvalidInputError(SolarSightError):
+    """The area or the year cannot be analysed."""
 
 
 class NoBuildingsError(SolarSightError):

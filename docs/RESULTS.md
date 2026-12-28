@@ -156,7 +156,7 @@ If every usable roof were covered. The saved analysis of Kattankulathur is in
 
 The files in `results/` contain data from OpenStreetMap (© OpenStreetMap contributors, ODbL 1.0) and Google Open
 Buildings (CC BY 4.0 or ODbL 1.0), so the building outlines in them are shared under the ODbL 1.0. They also use modified Copernicus
-Sentinel data and data from NASA POWER. The Global Solar Atlas values are © World Bank Group and Solargis, CC BY 4.0.
+Sentinel data, MODIS data from NASA LP DAAC and data from NASA POWER. The Global Solar Atlas values are © World Bank Group and Solargis, CC BY 4.0.
 
 ---
 

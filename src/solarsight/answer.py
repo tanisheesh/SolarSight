@@ -8,8 +8,11 @@ import shapely
 
 from solarsight.models import SkySummary, SolarSummary, Totals
 from solarsight.raster import Raster
+from solarsight.shading import Shade
 from solarsight.solar import SolarYear
 from solarsight.sources.earth_engine import Sky
+
+MIN_LOSS = 0.001
 
 
 def solar_summary(solar: SolarYear) -> SolarSummary:
@@ -41,6 +44,30 @@ def sky_summary(sky: Sky | None, year: int) -> SkySummary | None:
 def _median(raster: Raster) -> float | None:
     known = raster.values[np.isfinite(raster.values)]
     return round(float(np.median(known)), 3) if known.size else None
+
+
+def shade_columns(shade: Shade, obstacles: gpd.GeoDataFrame) -> dict[str, list[Any]]:
+    """What the website shows about the shade of one roof. Empty for a roof without any."""
+    columns: dict[str, list[Any]] = {"shading_by_month": [], "horizon": [], "shaded_by": []}
+    # Pairs of directions, so that one value stands for 10 degrees.
+    horizon = shade.horizon.reshape(len(shade.loss), -1, 2).max(axis=2)
+    for index, loss in enumerate(shade.loss):
+        shaded = loss >= MIN_LOSS
+        months = [round(float(value), 3) for value in shade.loss_by_month[index]]
+        columns["shading_by_month"].append(months if shaded else [])
+        columns["horizon"].append([round(float(v)) for v in horizon[index]] if shaded else [])
+        columns["shaded_by"].append(
+            [
+                {
+                    "id": obstacles.source_id.iloc[obstacle],
+                    "name": obstacles["name"].iloc[obstacle],
+                    "height_m": round(float(obstacles.height_m.iloc[obstacle]), 1),
+                    "share": round(share, 4),
+                }
+                for obstacle, share in shade.causes[index]
+            ]
+        )
+    return columns
 
 
 def totals_of(roofs: gpd.GeoDataFrame) -> Totals:
@@ -81,6 +108,7 @@ def to_geojson(roofs: gpd.GeoDataFrame) -> dict[str, Any]:
             "name": row["name"],
             "source": row["source"],
             "panels": int(row["panels"]),
+            **{name: row[name] for name in ("shading_by_month", "horizon", "shaded_by")},
         }
         for column, digits in COLUMNS.items():
             value = float(row[column])

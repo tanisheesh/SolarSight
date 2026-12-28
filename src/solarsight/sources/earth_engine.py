@@ -1,5 +1,6 @@
 """Google Earth Engine: Open Buildings footprints and heights, and Sentinel-2 clouds."""
 
+import datetime
 import json
 import threading
 from collections.abc import Callable
@@ -12,7 +13,7 @@ import numpy as np
 from shapely.geometry import shape
 
 from solarsight.errors import SourceError
-from solarsight.models import BBox
+from solarsight.models import BBox, LandCover, Seasons
 from solarsight.raster import Grid, Raster
 from solarsight.settings import Settings
 from solarsight.sources.osm import Footprint, clean
@@ -23,6 +24,9 @@ FOOTPRINTS = "GOOGLE/Research/open-buildings/v3/polygons"
 HEIGHTS = "GOOGLE/Research/open-buildings-temporal/v1"
 SENTINEL2 = "COPERNICUS/S2_SR_HARMONIZED"
 CLOUD_PROBABILITY = "COPERNICUS/S2_CLOUD_PROBABILITY"
+SURFACE_TEMPERATURE = "MODIS/061/MOD11A2"
+LAND_COVER = "ESA/WorldCover/v200"  # the ground in 2021
+TERRAIN = "COPERNICUS/DEM/GLO30_2024_1"
 
 HEIGHT_YEAR = 2023  # the last year of the height data
 HEIGHT_SCALE_M = 4
@@ -32,6 +36,23 @@ MAX_FEATURES = 5000  # the most that one Earth Engine answer can hold
 CLOUDY_PERCENT = 40  # the threshold of the published method
 CLEAR_SCENE_PERCENT = 30
 MILLISECONDS_PER_DAY = 86_400_000
+KELVIN = 273.15
+MODIS_STEP = 0.02
+AROUND_MODIS_M = 1000  # one pixel, so that a small area always meets one
+GENTLE_DEGREES = 5
+COVER_NAMES = {
+    10: "Trees",
+    20: "Shrubs",
+    30: "Grass",
+    40: "Crops",
+    50: "Buildings and roads",
+    60: "Bare ground",
+    70: "Snow and ice",
+    80: "Water",
+    90: "Wetland",
+    95: "Mangroves",
+    100: "Moss and lichen",
+}
 
 _lock = threading.Lock()
 _connected: set[str] = set()
@@ -158,3 +179,76 @@ def fetch_sky(bbox: BBox, grid: Grid, year: int) -> Sky:
         if not days:
             raise SourceError(SOURCE, f"no Sentinel-2 images for {year}")
         return Sky(len(days), cloud_layer.result()["cloudy"], green_layer.result()["ndvi"])
+
+
+def fetch_seasons(bbox: BBox, year: int) -> Seasons:
+    """Clouds (Sentinel-2) and the surface temperature by day (MODIS) for each month."""
+    area, start, end = _rectangle(bbox), f"{year}-01-01", f"{year + 1}-01-01"
+    scale = 60 if bbox.area_km2 <= 1 else 200
+    scenes = ee.ImageCollection(CLOUD_PROBABILITY).filterBounds(area).filterDate(start, end)
+    heat = ee.ImageCollection(SURFACE_TEMPERATURE).filterDate(start, end).select("LST_Day_1km")
+
+    def cloudy(image: Any) -> Any:
+        share = image.gte(CLOUDY_PERCENT).reduceRegion(ee.Reducer.mean(), area, scale)
+        return ee.Feature(None, {"time": image.date().millis(), "cloudy": share.get("probability")})
+
+    def warmth(month: Any) -> Any:
+        image = heat.filter(ee.Filter.calendarRange(month, month, "month")).mean()
+        around = area.buffer(AROUND_MODIS_M)
+        return ee.Feature(None, image.reduceRegion(ee.Reducer.mean(), around, 1000))
+
+    pairs = ee.FeatureCollection(scenes.map(cloudy)).reduceColumns(
+        ee.Reducer.toList(2), ["time", "cloudy"]
+    )
+    months = ee.FeatureCollection(ee.List.sequence(1, 12).map(warmth))
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        clouds = pool.submit(_call, pairs.getInfo)
+        answer = _call(months.getInfo)
+        views, share = monthly_clouds(clouds.result()["list"])
+    kelvin = [item["properties"].get("LST_Day_1km") for item in answer["features"]]
+    return Seasons(
+        year=year,
+        views=views,
+        cloudy_share=share,
+        surface_temperature_c=[
+            None if value is None else round(value * MODIS_STEP - KELVIN, 1) for value in kelvin
+        ],
+    )
+
+
+def monthly_clouds(pairs: list[tuple[float, float]]) -> tuple[list[int], list[float | None]]:
+    """Neighbouring tiles repeat the same view, so each day counts once, with their mean."""
+    days: dict[datetime.date, list[float]] = {}
+    for moment, cloudy in pairs:
+        day = datetime.datetime.fromtimestamp(moment / 1000, datetime.UTC).date()
+        days.setdefault(day, []).append(cloudy)
+    months: list[list[float]] = [[] for _ in range(12)]
+    for day, values in days.items():
+        months[day.month - 1].append(float(np.mean(values)))
+    share = [round(float(np.mean(values)), 3) if values else None for values in months]
+    return [len(values) for values in months], share
+
+
+def fetch_land_cover(bbox: BBox) -> list[LandCover]:
+    """Area of each kind of ground, and the part of it that is not steep."""
+    area = _rectangle(bbox)
+    cover = ee.ImageCollection(LAND_COVER).first().select("Map")
+    tiles = ee.ImageCollection(TERRAIN).filterBounds(area).select("DEM")
+    # A mosaic forgets its pixel size, and the slope depends on it.
+    ground = tiles.mosaic().setDefaultProjection(tiles.first().projection())
+    gentle = ee.Terrain.slope(ground).lte(GENTLE_DEGREES).unmask(0)
+    size = ee.Image.pixelArea()
+    image = size.addBands(size.multiply(gentle)).addBands(cover)
+    reducer = ee.Reducer.sum().repeat(2).group(groupField=2, groupName="code")
+    scale = 10 if bbox.area_km2 <= 10 else 20
+    answer = _call(image.reduceRegion(reducer, area, scale, maxPixels=10**8).getInfo)
+    found = [
+        LandCover(
+            code=group["code"],
+            name=COVER_NAMES.get(group["code"], "Other"),
+            area_km2=round(group["sum"][0] / 1e6, 4),
+            gentle_km2=round(group["sum"][1] / 1e6, 4),
+        )
+        for group in answer["groups"]
+    ]
+    return sorted(found, key=lambda item: -item.area_km2)

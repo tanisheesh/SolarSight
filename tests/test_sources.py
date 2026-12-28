@@ -11,6 +11,7 @@ from solarsight.errors import SourceError
 from solarsight.models import BBox
 from solarsight.settings import Settings
 from solarsight.sources import earth_engine
+from solarsight.sources.earth_engine import monthly_clouds
 from solarsight.sources.http import JsonClient
 from solarsight.sources.nasa_power import HOURLY, last_full_year, parse_hours, parse_months
 from solarsight.sources.osm import fetch_footprints, parse_footprints, parse_height
@@ -160,6 +161,15 @@ def test_a_damaged_key_does_not_reach_a_log(damaged: str) -> None:
     with pytest.raises(SourceError) as caught:
         settings.service_account()
     assert "SECRET" not in "".join(traceback.format_exception(caught.value))
+
+
+def test_views_of_one_day_count_once() -> None:
+    day = 86_400_000
+    january = 1_735_689_600_000.0  # 2025-01-01
+    pairs = [(january, 0.2), (january + 5000, 0.4), (january + day, 1.0), (january + 40 * day, 0.0)]
+    views, share = monthly_clouds(pairs)
+    assert views[:3] == [2, 1, 0]
+    assert share[:3] == [0.65, 0, None]
 
 
 KEY = SecretStr('{"type": "service_account", "client_email": "a@example.org"}')

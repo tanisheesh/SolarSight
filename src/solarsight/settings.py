@@ -22,6 +22,7 @@ class Settings(BaseSettings):
     http_user_agent: str = Field("python-geospatial-client/1.0", min_length=3)
     http_timeout_seconds: float = Field(40, gt=0, le=120)
     max_area_km2: float = Field(1.0, gt=0, le=25)
+    max_land_km2: float = Field(100, gt=0, le=400)
     max_buildings: int = Field(2500, ge=1, le=5000)
     analyses_per_hour: int = Field(20, ge=1)
     vercel: bool = False  # Vercel sets VERCEL=1

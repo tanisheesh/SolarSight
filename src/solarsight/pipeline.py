@@ -12,18 +12,26 @@ import numpy as np
 import pandas as pd
 import shapely
 
-from solarsight.answer import sky_summary, solar_summary, to_geojson, totals_of
+from solarsight.answer import (
+    shade_columns,
+    sky_summary,
+    solar_summary,
+    to_geojson,
+    totals_of,
+)
 from solarsight.buildings import inside, merge_footprints
-from solarsight.errors import InvalidAreaError, NoBuildingsError, SolarSightError, SourceError
+from solarsight.errors import InvalidInputError, NoBuildingsError, SolarSightError, SourceError
 from solarsight.models import (
     Analysis,
     BBox,
+    LandCover,
     PanelAssumptions,
+    Seasons,
 )
 from solarsight.raster import Grid, Raster
 from solarsight.scoring import paper_scores
 from solarsight.settings import Settings
-from solarsight.shading import REACH_M, shading_losses
+from solarsight.shading import REACH_M, shade_roofs
 from solarsight.solar import SolarYear, solar_year
 from solarsight.sources import earth_engine, nasa_power, osm
 from solarsight.sources.earth_engine import HEIGHT_SCALE_M, SENTINEL_SCALE_M, Sky
@@ -34,6 +42,7 @@ from solarsight.sources.osm import Footprint
 NEARBY_M = 10.0
 # Lower values mean that the height data shows no building there, for example a newer one.
 MIN_HEIGHT_M = 2.5
+FIRST_YEAR = 2019  # the first one with Sentinel-2 surface images of the whole world
 
 
 class Sources(Protocol):
@@ -52,6 +61,12 @@ class Sources(Protocol):
 
     def sky(self, bbox: BBox, grid: Grid, year: int) -> Sky:
         """Clouds and greenness over one year."""
+
+    def seasons(self, bbox: BBox, year: int) -> Seasons:
+        """Clouds and surface temperature for each month."""
+
+    def land_cover(self, bbox: BBox) -> list[LandCover]:
+        """What covers the ground, and how much of it is not steep."""
 
     def weather(self, latitude: float, longitude: float, year: int) -> Weather:
         """Sunlight, temperature and wind for each hour of one year."""
@@ -78,12 +93,20 @@ class LiveSources:
         earth_engine.connect(self._settings)
         return earth_engine.fetch_sky(bbox, grid, year)
 
+    def seasons(self, bbox: BBox, year: int) -> Seasons:
+        earth_engine.connect(self._settings)
+        return earth_engine.fetch_seasons(bbox, year)
+
+    def land_cover(self, bbox: BBox) -> list[LandCover]:
+        earth_engine.connect(self._settings)
+        return earth_engine.fetch_land_cover(bbox)
+
     def weather(self, latitude: float, longitude: float, year: int) -> Weather:
         return nasa_power.fetch_weather(self._client, latitude, longitude, year)
 
 
 @dataclass
-class _Answers:
+class Answers:
     """Results of the parallel requests, with the time of each and what failed."""
 
     warnings: list[str]
@@ -108,10 +131,19 @@ class _Answers:
 
 def check_area(bbox: BBox, settings: Settings) -> None:
     if bbox.area_km2 > settings.max_area_km2:
-        raise InvalidAreaError(
+        raise InvalidInputError(
             f"The area has {bbox.area_km2:.2f} km2. At most {settings.max_area_km2:g} km2 "
             "can be analysed at once."
         )
+
+
+def check_year(year: int | None, today: datetime.date) -> int:
+    newest = nasa_power.last_full_year(today)
+    if year is None:
+        return newest
+    if not FIRST_YEAR <= year <= newest:
+        raise InvalidInputError(f"The year must be between {FIRST_YEAR} and {newest}.")
+    return year
 
 
 def analyse(
@@ -120,13 +152,14 @@ def analyse(
     settings: Settings,
     panels: PanelAssumptions | None = None,
     today: datetime.date | None = None,
+    year: int | None = None,
 ) -> Analysis:
     check_area(bbox, settings)
     panels = panels or PanelAssumptions()
     today = today or datetime.datetime.now(datetime.UTC).date()
-    year = nasa_power.last_full_year(today)
+    year = check_year(year, today)
     latitude, longitude = bbox.center
-    answers = _Answers([], {})
+    answers = Answers([], {})
     started = time.perf_counter()
 
     # Buildings just outside can still throw a shadow into the area.
@@ -135,18 +168,19 @@ def analyse(
     height_grid = Grid.covering(metric_bounds(wide, epsg), epsg, HEIGHT_SCALE_M)
     sky_grid = Grid.covering(metric_bounds(bbox.padded(30), epsg), epsg, SENTINEL_SCALE_M)
 
-    with ThreadPoolExecutor(max_workers=5) as pool:
+    with ThreadPoolExecutor(max_workers=6) as pool:
 
         def start[T](name: str, action: Callable[[], T]) -> Future[T]:
             return pool.submit(answers.timed, name, action)
 
         weather = start("sunlight", lambda: sources.weather(latitude, longitude, year))
         mapped = start("map", lambda: sources.mapped(wide))
-        detected = heights = sky = None
+        detected = heights = sky = seasons = None
         if sources.has_satellite:
             detected = start("open_buildings", lambda: sources.detected(wide))
             heights = start("heights", lambda: sources.heights(wide, height_grid))
             sky = start("sentinel2", lambda: sources.sky(bbox, sky_grid, year))
+            seasons = start("seasons", lambda: sources.seasons(bbox, year))
         else:
             answers.warnings.append(
                 "Google Earth Engine is not set up. Heights, shading and cloud data are missing."
@@ -160,6 +194,7 @@ def analyse(
         raise SourceError("Building maps", "no answer. Please try again in a few minutes")
     height_raster = answers.optional(heights, None, "Shading uses only heights from the map.")
     sky_layers = answers.optional(sky, None, "Cloud and vegetation data are missing.")
+    months = answers.optional(seasons, None, "The months have no cloud and heat data.")
     solar = solar_year(weather.result(), latitude, longitude, panels)
 
     computing = time.perf_counter()
@@ -175,13 +210,16 @@ def analyse(
     if found > len(roofs):
         answers.warnings.append(f"Only the {len(roofs)} largest of {found} roofs are shown.")
 
-    roofs["shading_loss"] = shading_losses(
+    shade = shade_roofs(
         roofs.geometry.to_numpy(),
         roofs.height_m.to_numpy(dtype=float),
         everything.geometry.to_numpy(),
         everything.height_m.to_numpy(dtype=float),
         solar,
     )
+    roofs["shading_loss"] = shade.loss
+    for name, values in shade_columns(shade, everything).items():
+        roofs[name] = values
     _add_energy(roofs, solar, panels)
     _add_sky(roofs, sky_layers)
     roofs["paper_score"] = paper_scores(
@@ -201,7 +239,9 @@ def analyse(
         generated_on=today.isoformat(),
         panels=panels,
         solar=solar_summary(solar),
+        climate=solar.climate,
         sky=sky_summary(sky_layers, year),
+        seasons=months,
         totals=totals_of(roofs),
         footprint_sources={str(k): int(v) for k, v in roofs.source.value_counts().items()},
         buildings_left_out=found - len(roofs),

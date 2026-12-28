@@ -35,6 +35,7 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument("--title", default="Selected area", help="name of the area in the report")
     run.add_argument("--usable-fraction", type=float, default=panels.usable_fraction)
     run.add_argument("--tilt", type=float, default=None, help="degrees, default: from the latitude")
+    run.add_argument("--year", type=int, default=None, help="weather, default: the last full year")
     run.add_argument("--cost-per-kw", type=float, default=money.cost_per_kw)
     run.add_argument("--tariff", type=float, default=money.tariff_per_kwh)
     study = commands.add_parser("study", help="repeat the study of docs/PROTOCOL.md")
@@ -54,7 +55,8 @@ def main(arguments: list[str] | None = None) -> int:
             return 0
         panels = PanelAssumptions(usable_fraction=args.usable_fraction, tilt_degrees=args.tilt)
         money = MoneyAssumptions(cost_per_kw=args.cost_per_kw, tariff_per_kwh=args.tariff)
-        analysis = analyse(args.bbox, LiveSources(settings, client), settings, panels)
+        sources = LiveSources(settings, client)
+        analysis = analyse(args.bbox, sources, settings, panels, year=args.year)
         for path in write_all(analysis, money, args.out, args.formats, args.title):
             print(path)
         for warning in analysis.warnings:

@@ -8,7 +8,7 @@ import numpy.typing as npt
 import pandas as pd
 import pvlib
 
-from solarsight.models import PanelAssumptions
+from solarsight.models import Climate, PanelAssumptions
 from solarsight.sources.nasa_power import Weather
 
 Array = npt.NDArray[np.float64]
@@ -17,6 +17,7 @@ MOUNTING = pvlib.temperature.TEMPERATURE_MODEL_PARAMETERS["sapm"]["open_rack_gla
 AZIMUTH_BINS = 72
 ELEVATION_BINS = 90
 SOLSTICE_DECLINATION = math.radians(23.45)
+MONTH_DAYS = [31, 28.25, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
 DESIGN_HOUR_ANGLE = math.radians(30)  # two hours from noon
 
 
@@ -24,7 +25,7 @@ DESIGN_HOUR_ANGLE = math.radians(30)  # two hours from noon
 class SolarYear:
     """A typical year for one unshaded kilowatt.
 
-    `beam_kwh` splits the direct part by where the sun stood (azimuth, elevation). That is all
+    `beam_by_month` splits the direct part by where the sun stood (azimuth, elevation). That is all
     the shading model needs, so it never has to go through the hours of every building.
     """
 
@@ -36,14 +37,23 @@ class SolarYear:
     ghi_kwh_m2: float
     plane_kwh_m2: float
     monthly_kwh: Array
-    beam_kwh: Array
-    sky_kwh: float
+    beam_by_month: Array  # month, azimuth, elevation
+    sky_by_month: Array
     ground_kwh: float
     low_year_factor: float
+    climate: Climate
 
     @property
     def annual_kwh(self) -> float:
         return float(self.monthly_kwh.sum())
+
+    @property
+    def beam_kwh(self) -> Array:
+        return np.asarray(self.beam_by_month.sum(axis=0))
+
+    @property
+    def sky_kwh(self) -> float:
+        return float(self.sky_by_month.sum())
 
 
 def default_tilt(latitude: float) -> float:
@@ -106,6 +116,7 @@ def solar_year(
 
     per_light = (ac / total.where(total > 0)).fillna(0)
     beam = (per_light * plane["poa_direct"]).to_numpy()
+    month = hours.index.month
     yearly = weather.monthly_ghi.mean(axis=1)
     return SolarYear(
         year=weather.year,
@@ -115,18 +126,33 @@ def solar_year(
         row_density=row_density(latitude, tilt),
         ghi_kwh_m2=float(hours["ghi"].sum() / 1000),
         plane_kwh_m2=float(total.sum() / 1000),
-        monthly_kwh=ac.groupby(hours.index.month).sum().to_numpy(),
-        beam_kwh=_by_sun_position(beam, sun["azimuth"], 90 - sun["apparent_zenith"]),
-        sky_kwh=float((per_light * plane["poa_sky_diffuse"]).sum()),
+        monthly_kwh=ac.groupby(month).sum().to_numpy(),
+        beam_by_month=_by_sun_position(
+            beam, month.to_numpy(), sun["azimuth"], 90 - sun["apparent_zenith"]
+        ),
+        sky_by_month=(per_light * plane["poa_sky_diffuse"]).groupby(month).sum().to_numpy(),
         ground_kwh=float((per_light * plane["poa_ground_diffuse"]).sum()),
         low_year_factor=float(yearly.quantile(0.1) / yearly.mean()),
+        climate=Climate(
+            monthly_ghi_kwh_m2=_rounded(hours["ghi"].groupby(month).sum() / 1000),
+            monthly_plane_kwh_m2=_rounded(total.groupby(month).sum() / 1000),
+            monthly_temperature_c=_rounded(hours["temperature"].groupby(month).mean()),
+            years=[int(label) for label in weather.monthly_ghi.index],
+            yearly_ghi_kwh_m2=_rounded((weather.monthly_ghi * MONTH_DAYS).sum(axis=1)),
+        ),
     )
 
 
-def _by_sun_position(energy: Array, azimuth: pd.Series, elevation: pd.Series) -> Array:
-    table = np.zeros((AZIMUTH_BINS, ELEVATION_BINS))
+def _rounded(values: pd.Series) -> list[float]:
+    return [round(float(value), 1) for value in values]
+
+
+def _by_sun_position(
+    energy: Array, month: npt.NDArray[np.int32], azimuth: pd.Series, elevation: pd.Series
+) -> Array:
+    table = np.zeros((12, AZIMUTH_BINS, ELEVATION_BINS))
     up = elevation.to_numpy() > 0
     column = (azimuth.to_numpy()[up] / (360 / AZIMUTH_BINS)).astype(int) % AZIMUTH_BINS
     row = np.minimum(elevation.to_numpy()[up].astype(int), ELEVATION_BINS - 1)
-    np.add.at(table, (column, row), energy[up])
+    np.add.at(table, (month[up] - 1, column, row), energy[up])
     return table

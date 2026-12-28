@@ -13,9 +13,10 @@ from pydantic import BaseModel, ValidationError
 
 from solarsight import __version__
 from solarsight.api.limits import HourlyLimit
-from solarsight.errors import InvalidAreaError, NoBuildingsError, SolarSightError
-from solarsight.models import Analysis, BBox, PanelAssumptions
-from solarsight.pipeline import LiveSources, Sources, analyse, check_area
+from solarsight.errors import InvalidInputError, NoBuildingsError, SolarSightError
+from solarsight.land import analyse_land, check_land
+from solarsight.models import Analysis, BBox, LandAnalysis, PanelAssumptions
+from solarsight.pipeline import FIRST_YEAR, LiveSources, Sources, analyse, check_area
 from solarsight.settings import Settings, get_settings
 from solarsight.sources.http import JsonClient
 from solarsight.sources.places import Place, find_places
@@ -106,7 +107,7 @@ async def too_many(_: Request, error: TooManyRequestsError) -> JSONResponse:
 @app.exception_handler(SolarSightError)
 async def known_problem(_: Request, error: SolarSightError) -> JSONResponse:
     status = 404 if isinstance(error, NoBuildingsError) else 502
-    return _problem(400 if isinstance(error, InvalidAreaError) else status, str(error))
+    return _problem(400 if isinstance(error, InvalidInputError) else status, str(error))
 
 
 @app.exception_handler(RequestValidationError)
@@ -145,6 +146,22 @@ def health(settings: Annotated[Settings, Depends(get_settings)], response: Respo
     )
 
 
+def get_bbox(
+    west: Annotated[float, Query(ge=-180, le=180)],
+    south: Annotated[float, Query(ge=-60, le=66)],
+    east: Annotated[float, Query(ge=-180, le=180)],
+    north: Annotated[float, Query(ge=-60, le=66)],
+) -> BBox:
+    try:
+        return BBox(west=west, south=south, east=east, north=north)
+    except ValidationError as error:
+        raise InvalidInputError("West must be left of east, and south below north.") from error
+
+
+Tilt = Annotated[float | None, Query(ge=0, le=60, description="Degrees. Default: by latitude")]
+Year = Annotated[int | None, Query(ge=FIRST_YEAR, description="Default: the last full year")]
+
+
 @app.get(
     "/api/analyze",
     tags=["Analysis"],
@@ -156,24 +173,38 @@ def analyze(
     settings: Annotated[Settings, Depends(get_settings)],
     sources: Annotated[Sources, Depends(get_sources)],
     limit: Annotated[HourlyLimit, Depends(get_limit)],
-    west: Annotated[float, Query(ge=-180, le=180)],
-    south: Annotated[float, Query(ge=-60, le=66)],
-    east: Annotated[float, Query(ge=-180, le=180)],
-    north: Annotated[float, Query(ge=-60, le=66)],
+    bbox: Annotated[BBox, Depends(get_bbox)],
     usable_fraction: Annotated[float, Query(ge=0.1, le=1)] = 0.7,
-    tilt: Annotated[float | None, Query(ge=0, le=60)] = None,
+    tilt: Tilt = None,
+    year: Year = None,
 ) -> Analysis:
     """Find the roofs in an area and rank them by yearly energy. Takes about 10 to 20 seconds."""
-    try:
-        bbox = BBox(west=west, south=south, east=east, north=north)
-    except ValidationError as error:
-        raise InvalidAreaError("West must be left of east, and south below north.") from error
     check_area(bbox, settings)
     if wait := limit.seconds_to_wait(address):
         raise TooManyRequestsError(wait)
     panels = PanelAssumptions(usable_fraction=usable_fraction, tilt_degrees=tilt)
-    analysis = analyse(bbox, sources, settings, panels)
+    analysis = analyse(bbox, sources, settings, panels, year=year)
     # An answer with a missing source must not stay in the cache for a day.
+    response.headers["Cache-Control"] = "no-store" if analysis.warnings else DAY_CACHE
+    return analysis
+
+
+@app.get("/api/land", tags=["Analysis"], responses=PROBLEMS)
+def land(
+    address: Annotated[str, Depends(visitor)],
+    response: Response,
+    settings: Annotated[Settings, Depends(get_settings)],
+    sources: Annotated[Sources, Depends(get_sources)],
+    limit: Annotated[HourlyLimit, Depends(get_limit)],
+    bbox: Annotated[BBox, Depends(get_bbox)],
+    tilt: Tilt = None,
+    year: Year = None,
+) -> LandAnalysis:
+    """Sunlight on open land, what covers it, and how much of it is not steep."""
+    check_land(bbox, settings)
+    if wait := limit.seconds_to_wait(address):
+        raise TooManyRequestsError(wait)
+    analysis = analyse_land(bbox, sources, settings, PanelAssumptions(tilt_degrees=tilt), year=year)
     response.headers["Cache-Control"] = "no-store" if analysis.warnings else DAY_CACHE
     return analysis
 

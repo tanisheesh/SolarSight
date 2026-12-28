@@ -3,7 +3,6 @@
 import datetime
 import json
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import replace
 from functools import partial
 from pathlib import Path
 from typing import Any
@@ -17,17 +16,21 @@ from solarsight.buildings import Shapes, find_shift, inside, same_buildings, to_
 from solarsight.errors import SolarSightError
 from solarsight.exports.files import write_all
 from solarsight.exports.report import equality_plot
-from solarsight.models import Analysis, BBox, MoneyAssumptions, PanelAssumptions
+from solarsight.models import (
+    Analysis,
+    BBox,
+    MoneyAssumptions,
+    PanelAssumptions,
+)
 from solarsight.pipeline import LiveSources, analyse, metric_bounds
-from solarsight.raster import Grid, Raster
+from solarsight.raster import Grid
+from solarsight.saved_sources import SavedSources
 from solarsight.scoring import paper_scores, rank_correlation
 from solarsight.settings import Settings
 from solarsight.solar import solar_year
 from solarsight.sources import earth_engine, solar_atlas
-from solarsight.sources.earth_engine import SENTINEL_SCALE_M, Sky
+from solarsight.sources.earth_engine import SENTINEL_SCALE_M
 from solarsight.sources.http import JsonClient
-from solarsight.sources.nasa_power import Weather
-from solarsight.sources.osm import Footprint
 
 Array = npt.NDArray[np.float64]
 
@@ -55,45 +58,6 @@ AREAS = {
     "Jaipur, C-Scheme": BBox(west=75.797, south=26.906, east=75.805, north=26.913),
 }
 AROUND_M = 30.0
-
-
-class SavedSources:
-    """Answers of one area, kept so that a changed assumption does not ask the network again."""
-
-    has_satellite = True
-
-    def __init__(self, live: LiveSources, height_factor: float = 1.0) -> None:
-        self._live = live
-        self._saved: dict[str, Any] = {}
-        self.height_factor = height_factor
-
-    def _once(self, name: str, *arguments: Any) -> Any:
-        if name not in self._saved:
-            self._saved[name] = getattr(self._live, name)(*arguments)
-        return self._saved[name]
-
-    def mapped(self, bbox: BBox) -> list[Footprint]:
-        found: list[Footprint] = self._once("mapped", bbox)
-        return [
-            item if item.height_m is None else replace(item, height_m=item.height_m * factor)
-            for factor in (self.height_factor,)
-            for item in found
-        ]
-
-    def detected(self, bbox: BBox) -> list[Footprint]:
-        return list(self._once("detected", bbox))
-
-    def heights(self, bbox: BBox, grid: Grid) -> Raster:
-        raster: Raster = self._once("heights", bbox, grid)
-        return Raster(raster.grid, raster.values * self.height_factor)
-
-    def sky(self, bbox: BBox, grid: Grid, year: int) -> Sky:
-        sky: Sky = self._once("sky", bbox, grid, year)
-        return sky
-
-    def weather(self, latitude: float, longitude: float, year: int) -> Weather:
-        weather: Weather = self._once("weather", latitude, longitude, year)
-        return weather
 
 
 def compare_yield(live: LiveSources, client: JsonClient, place: str) -> dict[str, Any]:

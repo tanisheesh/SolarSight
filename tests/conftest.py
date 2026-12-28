@@ -9,7 +9,7 @@ import pytest
 import shapely
 
 from solarsight.errors import SourceError
-from solarsight.models import Analysis, BBox, PanelAssumptions
+from solarsight.models import Analysis, BBox, LandCover, PanelAssumptions, Seasons
 from solarsight.pipeline import analyse
 from solarsight.raster import Grid, Raster
 from solarsight.settings import Settings
@@ -74,6 +74,24 @@ class FakeSources:
         self._check("sky")
         shape = (grid.rows, grid.columns)
         return Sky(70, Raster(grid, np.full(shape, 0.4)), Raster(grid, np.full(shape, 0.3)))
+
+    def seasons(self, bbox: BBox, year: int) -> Seasons:
+        self._check("seasons")
+        clouds: list[float | None] = [0.4] * 11
+        return Seasons(
+            year=year,
+            views=[6] * 11 + [0],
+            cloudy_share=[*clouds, None],
+            surface_temperature_c=[30.0] * 12,
+        )
+
+    def land_cover(self, bbox: BBox) -> list[LandCover]:
+        self._check("land_cover")
+        size = bbox.area_km2 / 2
+        return [
+            LandCover(code=60, name="Bare ground", area_km2=size, gentle_km2=size),
+            LandCover(code=80, name="Water", area_km2=size, gentle_km2=size),
+        ]
 
     def weather(self, latitude: float, longitude: float, year: int) -> Weather:
         self._check("weather")

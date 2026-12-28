@@ -12,7 +12,7 @@ from solarsight.models import BBox, MoneyAssumptions, PanelAssumptions
 from solarsight.money import money
 from solarsight.raster import Grid, Raster
 from solarsight.scoring import paper_scores, rank_correlation
-from solarsight.shading import horizon_angles, shading_losses
+from solarsight.shading import Shade, horizon_angles, shade_roofs
 from solarsight.solar import AZIMUTH_BINS, SolarYear, default_tilt, row_density, solar_year
 from solarsight.sources.osm import Footprint
 
@@ -108,10 +108,12 @@ def test_tilt_and_row_distance() -> None:
 ROOF = np.array([shapely.box(0, 0, 10, 10)])
 
 
+def shade(sun: SolarYear, walls: list[shapely.Polygon], heights: list[float]) -> Shade:
+    return shade_roofs(ROOF, np.array([5.0]), np.array(walls), np.array(heights), sun)
+
+
 def loss(sun: SolarYear, wall: shapely.Polygon, height: float = 20) -> float:
-    return float(
-        shading_losses(ROOF, np.array([5.0]), np.array([wall]), np.array([height]), sun)[0]
-    )
+    return float(shade(sun, [wall], [height]).loss[0])
 
 
 def test_a_tower_in_the_south_shades_more_than_one_in_the_north() -> None:
@@ -138,10 +140,38 @@ def test_no_shade_from_lower_unknown_or_own_roof(sun: SolarYear) -> None:
 def test_horizon_angle_and_direction() -> None:
     wall = np.array([shapely.box(10, -50, 11, 50)])
     point = np.array([shapely.Point(0, 0)])
-    horizon = horizon_angles(point, np.array([0.0]), wall, np.array([10.0]))[0]
+    angles, blocker = horizon_angles(point, np.array([0.0]), wall, np.array([10.0]))
+    horizon = angles[0]
     east = AZIMUTH_BINS // 4
     assert horizon[east] == pytest.approx(45, abs=0.2)
     assert horizon[east + AZIMUTH_BINS // 2] == 0
+    assert (blocker[0, east], blocker[0, east + AZIMUTH_BINS // 2]) == (0, -1)
+
+
+def test_the_loss_is_split_between_its_causes(sun: SolarYear) -> None:
+    unknown, south = shapely.box(-10, 20, 20, 30), shapely.box(-10, -20, 20, -10)
+    west, behind = shapely.box(-20, -5, -10, 15), shapely.box(-10, -40, 20, -30)
+    result = shade(sun, [unknown, south, west, behind], [float("nan"), 30, 20, 20])
+    causes = dict(result.causes[0])
+    # The low building behind the high one takes nothing more, and the unknown one is not known.
+    assert set(causes) == {1, 2}
+    assert sum(causes.values()) == pytest.approx(result.loss[0], abs=2e-3)
+
+
+def test_the_months_add_up_to_the_year(sun: SolarYear) -> None:
+    result = shade(sun, [shapely.box(-10, -20, 20, -10)], [20])
+    lost = (result.loss_by_month[0] * sun.monthly_kwh).sum()
+    assert lost / sun.annual_kwh == pytest.approx(result.loss[0], rel=1e-6)
+    # The winter sun is low, so a wall in the south takes more of it.
+    assert result.loss_by_month[0][11] > result.loss_by_month[0][5]
+
+
+def test_the_climate_of_a_typical_year(sun: SolarYear) -> None:
+    climate = sun.climate
+    assert sum(climate.monthly_ghi_kwh_m2) == pytest.approx(sun.ghi_kwh_m2, abs=1)
+    assert sum(climate.monthly_plane_kwh_m2) == pytest.approx(sun.plane_kwh_m2, abs=1)
+    assert climate.years[-1] == 2025
+    assert climate.yearly_ghi_kwh_m2[0] < climate.yearly_ghi_kwh_m2[-1]
 
 
 def test_payback_follows_the_numbers() -> None:

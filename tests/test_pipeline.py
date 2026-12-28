@@ -9,9 +9,10 @@ import pytest
 from conftest import TODAY, TOWN, FakeSources
 
 from solarsight.cli import build_parser, main, parse_bbox
-from solarsight.errors import InvalidAreaError, NoBuildingsError, SourceError
+from solarsight.errors import InvalidInputError, NoBuildingsError, SourceError
 from solarsight.exports.files import FORMATS, write_all
 from solarsight.exports.tables import to_csv, to_kml
+from solarsight.land import analyse_land
 from solarsight.models import Analysis, BBox, MoneyAssumptions
 from solarsight.pipeline import analyse
 from solarsight.settings import Settings
@@ -31,6 +32,40 @@ def test_each_roof_has_its_own_shade(town: Analysis) -> None:
     assert school["shading_loss"] > 0.01
     assert tower["shading_loss"] == 0
     assert school["yield_kwh_per_kw"] < tower["yield_kwh_per_kw"]
+
+
+def test_the_shade_names_its_cause(town: Analysis) -> None:
+    school, tower, _ = (feature["properties"] for feature in town.buildings["features"])
+    assert [cause["id"] for cause in school["shaded_by"]] == ["way/2"]
+    assert school["shaded_by"][0]["share"] == pytest.approx(school["shading_loss"], abs=2e-3)
+    assert len(school["shading_by_month"]) == 12
+    assert len(school["horizon"]) == 36
+    assert max(school["horizon"][17:19]) > max(school["horizon"][0], 0)
+    assert (tower["shaded_by"], tower["horizon"], tower["shading_by_month"]) == ([], [], [])
+
+
+def test_the_year_can_be_chosen(settings: Settings) -> None:
+    result = analyse(TOWN, FakeSources(), settings, today=TODAY, year=2021)
+    assert result.solar.weather_year == 2021
+    assert result.seasons is not None
+    assert result.seasons.year == 2021
+    for year in (2018, 2026):
+        with pytest.raises(InvalidInputError, match="between 2019 and 2025"):
+            analyse(TOWN, FakeSources(), settings, today=TODAY, year=year)
+
+
+def test_open_land(settings: Settings) -> None:
+    result = analyse_land(TOWN, FakeSources(), settings, today=TODAY)
+    assert [cover.name for cover in result.cover] == ["Bare ground", "Water"]
+    assert result.solar.yield_kwh_per_kw > 1000
+    assert result.warnings == []
+    broken = analyse_land(TOWN, FakeSources(("land_cover", "seasons")), settings, today=TODAY)
+    assert (broken.cover, broken.seasons, len(broken.warnings)) == ([], None, 2)
+    offline = FakeSources()
+    offline.has_satellite = False
+    assert "not set up" in analyse_land(TOWN, offline, settings, today=TODAY).warnings[0]
+    with pytest.raises(InvalidInputError, match="At most 100 km2"):
+        analyse_land(BBox(west=80, south=12, east=80.2, north=12.2), offline, settings)
 
 
 def test_shade_is_unknown_without_a_height(settings: Settings) -> None:
@@ -56,7 +91,7 @@ def test_clouds_do_not_change_the_energy(town: Analysis, settings: Settings) -> 
     assert without.sky is None
 
 
-@pytest.mark.parametrize("broken", ["detected", "heights", "sky"])
+@pytest.mark.parametrize("broken", ["detected", "heights", "sky", "seasons"])
 def test_a_missing_satellite_source_becomes_a_note(broken: str, settings: Settings) -> None:
     result = analyse(TOWN, FakeSources((broken,)), settings, today=TODAY)
     assert result.totals.buildings >= 2
@@ -75,7 +110,7 @@ def test_empty_and_large_areas(settings: Settings) -> None:
     empty.on_map, empty.seen = [], []
     with pytest.raises(NoBuildingsError):
         analyse(TOWN, empty, settings, today=TODAY)
-    with pytest.raises(InvalidAreaError, match="At most 1 km2"):
+    with pytest.raises(InvalidInputError, match="At most 1 km2"):
         analyse(BBox(west=80, south=12, east=80.1, north=12.1), empty, settings)
 
 

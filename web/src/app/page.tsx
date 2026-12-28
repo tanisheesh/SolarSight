@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { AccuracyTable } from "@/components/features/accuracy";
+import { ProjectPosts } from "@/components/features/project-posts";
 import { ToolPicture } from "@/components/features/tool-picture";
 import { ButtonLink } from "@/components/ui/button-link";
 import { JsonLd } from "@/components/ui/json-ld";
@@ -167,6 +168,8 @@ export default function HomePage() {
             ))}
           </ul>
         </Section>
+
+        <ProjectPosts />
       </div>
     </main>
   );

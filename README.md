@@ -59,6 +59,27 @@ panels for a campus, a housing society or a ward and want to know which roofs to
 
 ---
 
+## Demo
+
+<p align="center">
+  <a href="https://solarsight.tanisheesh.in/solarsight-demo.mp4"><img src="web/public/solarsight-demo.jpg" width="680" alt="First picture of the demo video. A click plays the video of 25 seconds."></a>
+</p>
+
+---
+
+## Posts about this project
+
+<p align="center">
+  <a href="https://dev.to/tanisheesh/solarsight-from-our-paper-on-rooftop-solar-to-a-free-tool-32im"><img src="https://img.shields.io/badge/DEV-0A0A0A?style=flat-square&logo=devdotto&logoColor=white" alt="DEV"></a>
+  <a href="https://www.linkedin.com/feed/update/urn:li:share:7543290768669728769"><img src="https://img.shields.io/badge/LinkedIn-0A66C2?style=flat-square" alt="LinkedIn"></a>
+  <a href="https://x.com/tanisheeshh/status/2137548765481623833"><img src="https://img.shields.io/badge/X-000000?style=flat-square&logo=x&logoColor=white" alt="X"></a>
+  <a href="https://www.threads.com/@tanisheesh/post/Dhff2Y-ET4I"><img src="https://img.shields.io/badge/Threads-000000?style=flat-square&logo=threads&logoColor=white" alt="Threads"></a>
+  <a href="https://bsky.app/profile/tanisheesh.bsky.social/post/3n5q4zoqqht2g"><img src="https://img.shields.io/badge/Bluesky-0285FF?style=flat-square&logo=bluesky&logoColor=white" alt="Bluesky"></a>
+  <a href="https://mastodon.social/@tanisheesh/117863916314837335"><img src="https://img.shields.io/badge/Mastodon-6364FF?style=flat-square&logo=mastodon&logoColor=white" alt="Mastodon"></a>
+</p>
+
+---
+
 ## What you get
 
 | View | What it shows |

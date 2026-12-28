@@ -1,4 +1,5 @@
 import { PAPER, PAPER_DOI_URL } from "@/data/paper";
+import { VIDEO } from "@/data/posts";
 import { PREPRINT, PREPRINT_DOI_URL } from "@/data/preprint";
 import { CODE_DOI_URL, DESCRIPTION, REPO_URL, SITE_NAME, SITE_URL, VERSION } from "@/lib/site";
 
@@ -97,6 +98,15 @@ export const homeJsonLd = {
       targetProduct: { "@id": `${SITE_URL}/#app` },
       citation: PAPER_DOI_URL,
       author: { "@id": AUTHOR_ID },
+    },
+    {
+      "@type": "VideoObject",
+      name: VIDEO.title,
+      description: VIDEO.description,
+      uploadDate: VIDEO.published,
+      duration: VIDEO.duration,
+      contentUrl: `${SITE_URL}${VIDEO.src}`,
+      thumbnailUrl: `${SITE_URL}${VIDEO.poster}`,
     },
     AUTHOR,
   ],

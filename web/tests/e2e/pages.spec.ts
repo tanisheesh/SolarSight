@@ -95,3 +95,12 @@ for (const colorScheme of ["light", "dark"] as const) {
     expect(file).toMatch(new RegExp(`/workspace-${colorScheme}-\\d+\\.webp$`));
   });
 }
+
+test("the video on the home page can be played", async ({ page, request }) => {
+  await page.goto("/");
+  const video = page.getByLabel("SolarSight in 25 seconds").locator("source");
+  const response = await request.get((await video.getAttribute("src")) ?? "");
+  expect(response.headers()["content-type"]).toBe("video/mp4");
+  const poster = await page.locator("video").getAttribute("poster");
+  expect((await request.get(poster ?? "")).headers()["content-type"]).toBe("image/jpeg");
+});

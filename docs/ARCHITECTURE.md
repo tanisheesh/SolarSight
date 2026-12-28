@@ -10,10 +10,10 @@ reasons behind the choices, see [DECISIONS.md](DECISIONS.md).
 | Layer | Technology | Notes |
 |---|---|---|
 | Model | Python 3.12, pvlib, Shapely, GeoPandas, NumPy | One package, `src/solarsight` |
-| Satellite data | Google Earth Engine | Open Buildings footprints and heights, Sentinel-2 clouds and greenness |
+| Satellite data | Google Earth Engine | Open Buildings footprints and heights, Sentinel-2 clouds and greenness, MODIS temperature, ESA WorldCover, Copernicus DEM |
 | Map data | OpenStreetMap | Buildings through Overpass, place names through Nominatim |
 | Sunlight and weather | NASA POWER | Hours of the last full year, months since 2001 |
-| API | FastAPI | Three routes, no database |
+| API | FastAPI | Four routes, no database |
 | Website | Next.js, TypeScript, Tailwind CSS, MapLibre GL | In `web/`. Map tiles from OpenFreeMap |
 | Hosting | Vercel | Website and API in one project |
 | Checks | pytest, mypy, ruff, Vitest, Playwright, axe-core | GitHub Actions |
@@ -49,10 +49,16 @@ flowchart LR
    splits them into direct and diffuse light, and the Hay-Davies model turns them onto the tilted panel.
 4. **Energy of one kilowatt.** Cell temperature (SAPM), then PVWatts with 11.3% system loss and a 96% inverter.
 5. **Shade.** From points on each roof, the height of the skyline is measured in 72 directions. Direct light below it
-   and the hidden part of the sky are lost.
+   and the hidden part of the sky are lost. The model keeps which building forms the skyline, so it can name the
+   causes and the loss of each month.
 6. **Panels.** Usable area × row density ÷ panel size. The row density leaves room between rows, so that they do not
    shade each other from 10 to 14 h in midwinter.
 7. **Rank** by yearly energy. The score of the ISJEM article is reported next to it.
+
+**Open land** uses steps 3 and 4, and reads what covers the ground and where its slope is at most 5°. The browser
+turns the ground that a visitor ticks into panels, energy and cost.
+
+The ground temperature from MODIS and the clouds per month are shown for comparison. They do not change the energy.
 
 ---
 
@@ -80,16 +86,18 @@ src/solarsight/
 ├── money.py      cost, savings and payback
 ├── scoring.py    the score of the ISJEM article
 ├── pipeline.py   runs all of the above for one area
+├── land.py       the same sunlight model for open land
 ├── answer.py     rounded summaries and the roofs as GeoJSON
+├── saved_sources.py  answers of the data sources on disk, for the study
 ├── study.py      the study in docs/PROTOCOL.md
 ├── exports/      CSV, GeoJSON, KML, Excel, PNG and PDF
 ├── api/          FastAPI routes and the hourly limit
 └── cli.py        `solarsight run` and `solarsight study`
 web/src/
 ├── app/          pages and metadata routes
-├── components/   ui/ (plain parts) and features/ (map, tables, forms)
+├── components/   ui/ (plain parts) and features/ (workspace with one file per view)
 ├── data/         results of the study and the article
-└── lib/          estimates, formats, exports
+└── lib/          estimates, statistics, plans and files, all without React
 results/          the saved study, which the website shows
 ```
 
@@ -123,13 +131,18 @@ sequenceDiagram
 | Route | Limit per visitor and hour | Cache | Answers |
 |---|---|---|---|
 | `GET /api/analyze` | 20 | One day, none with a warning | 200, 400, 404, 429, 502 |
+| `GET /api/land` | Counted together with `/api/analyze` | One day, none with a warning | 200, 400, 429, 502 |
 | `GET /api/places` | 100 | One day | 200, 400, 429, 502 |
 | `GET /api/health` | none | Never | 200, 503 |
 
 Inputs and examples are in [USAGE.md](USAGE.md).
 
-- **First view.** The home page shows the saved analysis of Kattankulathur, so it needs no API call.
-- **Prices and panel share.** They are changed in the browser and never cause a new analysis.
+- **First view.** The home page is plain text with a picture. The workspace at `/app` opens the saved analysis of
+  Kattankulathur, so it needs no API call.
+- **Views.** All of them read the same analysis, filter and assumptions. The part of the address after `#` says which
+  one is open.
+- **Assumptions and files.** Prices, filters and downloads are worked out in the browser and never cause a new analysis.
+  Files that a visitor opens are not sent anywhere.
 - **State.** There is no database. The only memory is the CDN cache, the sign-in to Earth Engine and the counter of the
   hourly limit.
 
@@ -153,7 +166,7 @@ Inputs and examples are in [USAGE.md](USAGE.md).
 | Limit | Today | What breaks first | Next step |
 |---|---|---|---|
 | Area | 1 km² | Earth Engine returns at most 5,000 footprints per read | Split the area into tiles |
-| Roofs per answer | 2,500, about 1.3 MB | Vercel stops at 4.5 MB per answer | Send the map as vector tiles |
+| Roofs per answer | 2,500, about 1.9 MB | Vercel stops at 4.5 MB per answer | Send the map as vector tiles |
 | Time | 120 seconds, 10 to 15 used | Slow public servers for OpenStreetMap | Save building maps ahead of time |
 | Visitors | No fixed number | The shared quota of Earth Engine, then the public OpenStreetMap servers | A common store for the limit, own copies of the maps |
 

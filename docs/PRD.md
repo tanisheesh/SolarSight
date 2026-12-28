@@ -29,7 +29,8 @@ format.
 1. Give a ranked list of roofs for any area up to 1 km², with energy, size, shade and cost.
 2. Show where each number comes from, and say so when a source is missing.
 3. Check the energy model against an independent one, with a rule that is fixed before the comparison.
-4. Work in a browser on a phone and on a computer, without an account.
+4. Let people look at every part of an analysis on its own, and download it.
+5. Work in a browser on a phone and on a computer, without an account.
 
 ---
 
@@ -38,7 +39,7 @@ format.
 - **Replacing a site visit.** Roof strength, slope and access are not in the data.
 - **Live output of real systems.**
 - **Offers or contacts of installers.**
-- **Accounts and saved projects.**
+- **Accounts.** An analysis is kept as a link or a file by the person who made it.
 
 ---
 
@@ -53,7 +54,7 @@ format.
 ## 5. Stories and acceptance criteria
 
 **See an example**
-- **Given** the home page, **when** it opens, **then** the saved area is shown with its total, map and ranking.
+- **Given** the workspace, **when** it opens, **then** the saved area is shown with its total, map and ranking.
 
 **Analyse another area**
 - **Given** a place name, **when** I search for it and start the analysis, **then** its roofs are ranked, or I am told
@@ -67,7 +68,24 @@ format.
 - **Given** an analysis, **when** I change the price or the usable part of the roofs, **then** all totals follow at once.
 
 **Take the data along**
-- **Given** an analysis, **when** I download it, **then** I get CSV, GeoJSON or KML that opens in other tools.
+- **Given** an analysis, **when** I download it, **then** I get every part alone or all as a ZIP, in formats that open
+  in other tools.
+- **Given** a saved `analysis.json` or a copied link, **when** I open it, **then** the same area is shown again.
+
+**Plan with a budget**
+- **Given** an amount in rupees, **when** I choose an order, **then** I see which roofs fit, what they cost and in which
+  month each is done.
+
+**Understand the shade**
+- **Given** a shaded roof, **when** I choose it, **then** I see which buildings cause it, their direction and the months.
+
+**Look at open land**
+- **Given** an area up to 100 km², **when** I analyse it, **then** I see its land cover, the part that is not steep, and
+  the energy of panels on the ground that I tick.
+
+**Check the estimates**
+- **Given** a CSV file with measured energy, **when** I choose it, **then** I see the differences, and the file stays in
+  my browser.
 
 ---
 
@@ -81,6 +99,7 @@ format.
 | Both building maps do not answer | An error, not an empty result |
 | More than 2,500 roofs | The largest are shown, with a warning |
 | Roof too small for a panel | Left out and counted |
+| A wrong file in "Check" or "Open a file" | A message that names what is missing. The open analysis stays |
 | Building without a height | Kept. Its missing height is shown and it throws no shadow |
 
 ---
@@ -89,11 +108,12 @@ format.
 
 | Area | Requirement |
 |---|---|
-| Input | Four corners between 60° south and 66° north, up to 1 km². Usable part of a roof 10% to 100%, tilt 0° to 60° |
+| Input | Four corners between 60° south and 66° north, up to 1 km² for roofs and 100 km² for land. Usable part of a roof 10% to 100%, tilt 0° to 60°, weather year from 2019 |
 | Roofs | Buildings from both maps, each counted once. A building belongs to the area when its centre is inside |
 | Energy | Yearly and monthly energy, shade loss, panels and capacity for each roof |
-| Money | Cost, yearly savings and payback, which follow the price and tariff that the visitor sets |
-| Output | CSV, GeoJSON and KML on the website. The command line adds Excel, PNG and PDF |
+| Money | Cost, savings, payback and balance per year, which follow the assumptions that the visitor sets |
+| Land | Land cover, area with a slope up to 5°, and the energy, cost and payback of panels on it |
+| Output | CSV, Excel, GeoJSON, KML, JSON, a picture of the map, a ZIP of all files and a printed report. The command line writes the same kinds of files |
 | Screens | Loading, empty, error and finished state for every view that loads data |
 
 ---
@@ -116,8 +136,8 @@ SolarSight runs on free plans.
 
 | Service | Free limit | What one analysis uses |
 |---|---|---|
-| Vercel function | 120 seconds per call (set here), 4.5 MB per answer | 10 to 15 seconds, about 0.5 KB per roof. The limit of 2,500 roofs stays near 1.3 MB |
-| Google Earth Engine | [150 EECU-hours a month](https://developers.google.com/earth-engine/guides/noncommercial_tiers) in the Community tier. Above it, requests become slower and are not cut off | Three reads at the same time. The compute time has not been measured |
+| Vercel function | 120 seconds per call (set here), 4.5 MB per answer | 10 to 15 seconds, about 0.75 KB per roof. The limit of 2,500 roofs stays near 1.9 MB |
+| Google Earth Engine | [150 EECU-hours a month](https://developers.google.com/earth-engine/guides/noncommercial_tiers) in the Community tier. Above it, requests become slower and are not cut off | Four reads at the same time. The compute time has not been measured |
 | OpenStreetMap | Shared public servers with a [usage policy](https://operations.osmfoundation.org/policies/nominatim/) | One building request. One place request per search |
 | NASA POWER | No key | Two requests |
 

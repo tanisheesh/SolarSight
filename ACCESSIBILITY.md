@@ -12,9 +12,9 @@ We aim to conform to **WCAG 2.1 Level AA** on all pages of the website.
 
 ## What Is Tested
 
-Playwright and axe-core run in CI at 375 px and 1280 px. On the home, paper, privacy, terms and 404 pages, in light and dark
-mode, they check for violations of the WCAG 2.1 A and AA rules that axe-core can detect. The search form, the
-assumptions and the open details of a roof are checked too.
+Playwright and axe-core run in CI at 375 px and 1280 px. On the home, paper, privacy, terms and 404 pages and in
+all nine views of the workspace, in light and dark mode, they check for violations of the WCAG 2.1 A and AA rules that
+axe-core can detect. The form for a new area and the open details of a roof are checked too.
 
 The browser in these tests is Chromium. Firefox, Safari and screen readers are not tested automatically.
 
@@ -26,6 +26,7 @@ The browser in these tests is Chromium. Firefox, Safari and screen readers are n
 - A visible focus outline on every control
 - Every roof on the map is also in a table that works with the keyboard
 - Colours on the map always come with a number in the table and in the details
+- Every chart has a table with its numbers for screen readers
 - Sliders announce their value with its unit
 
 ---
@@ -34,8 +35,8 @@ The browser in these tests is Chromium. Firefox, Safari and screen readers are n
 
 | Area | Limitation | Workaround |
 |---|---|---|
-| Map | Single roofs cannot be reached with the keyboard | The table lists the same roofs |
-| Choosing an area | The position of the square is only visible on the map, not read out | Search for a place by name, or move the map with the arrow keys |
+| Map | Single roofs cannot be reached with the keyboard | The view "Roofs" lists the same roofs |
+| Choosing an area | The position of the square is only visible on the map, not read out | Search for a place by name, type its coordinates, or move the map with the arrow keys |
 | [API Docs](https://solarsight.tanisheesh.in/api-docs) | Rendered by a third-party component that we do not test | The same content is JSON at [/api/openapi.json](https://solarsight.tanisheesh.in/api/openapi.json) |
 
 ---

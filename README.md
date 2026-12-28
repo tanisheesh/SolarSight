@@ -45,7 +45,7 @@ Choose an area of up to 1 km². SolarSight finds its roofs in two open building 
 shade on each of them, and ranks them by the energy they can produce in a year. It is for people who plan solar
 panels for a campus, a housing society or a ward and want to know which roofs to visit first.
 
-> **Live site →** [https://solarsight.tanisheesh.in](https://solarsight.tanisheesh.in) opens with a finished example and can analyse other places.
+> **Live site →** [https://solarsight.tanisheesh.in](https://solarsight.tanisheesh.in). The [tool](https://solarsight.tanisheesh.in/app) opens with a finished example and can analyse other places.
 
 <p align="center">
   <img src="results/kattankulathur/map.png" width="680" alt="Map of Kattankulathur near Chennai with 438 roofs, coloured by the energy each can produce in a year. The largest buildings produce the most.">
@@ -59,10 +59,21 @@ panels for a campus, a housing society or a ward and want to know which roofs to
 
 ## What you get
 
-- **A ranking of all roofs** with energy, number of panels, shade, cost and payback.
-- **A map** that works on a phone, and a table with the same data.
-- **Your own assumptions:** price, tariff and the usable part of a roof change every total at once.
-- **Downloads** as CSV, GeoJSON and KML. The command line adds Excel, a map image and a PDF report.
+| View | What it shows |
+|---|---|
+| Map | Every roof, coloured by energy, shade, height, clouds, payback and more |
+| Roofs | A list to search, filter and sort, with up to four roofs side by side |
+| Shade | Which buildings take light from a roof, from where, and in which months |
+| Charts | How the roofs are spread, with statistics of every number |
+| Sunlight | Sunlight, temperature and clouds by month, and the sunlight of each year since 2001 |
+| Budget | Cost, payback and balance over the years, and the roofs that fit into a budget |
+| Open land | For up to 100 km²: how much ground is free and not steep, and what a solar park would make |
+| Check | Your own measured energy next to the estimates |
+| Report | Every file alone or all as a ZIP, and a report to print or save as PDF |
+
+- **Your own assumptions:** price, tariff, usable part of a roof and more change every number at once.
+- **Downloads** as CSV, Excel, GeoJSON, KML, JSON and PNG. A saved analysis can be opened again.
+- **A link** that opens the same area for someone else.
 - **Honest gaps:** if a data source does not answer, the result says what is missing.
 
 ---
@@ -86,7 +97,7 @@ The questions and rules were written down [before the study](docs/PROTOCOL.md). 
 | Layer | Tech |
 |---|---|
 | Energy model | Python · pvlib · Shapely · GeoPandas |
-| Data | Google Earth Engine (Open Buildings, Sentinel-2) · OpenStreetMap · NASA POWER |
+| Data | Google Earth Engine (Open Buildings, Sentinel-2, MODIS, ESA WorldCover, Copernicus DEM) · OpenStreetMap · NASA POWER |
 | API | FastAPI |
 | Website (`web/`) | Next.js · TypeScript · Tailwind CSS · MapLibre GL · OpenFreeMap |
 | Hosting | Vercel |

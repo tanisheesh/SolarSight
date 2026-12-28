@@ -100,7 +100,9 @@ known height throws no shadow.
 Every answer can be computed again from open data, and Vercel keeps it for a day. There is nothing to store and no
 personal data to protect.
 
-**Reversal trigger:** People who want to save and share their areas.
+A copied link or a saved file opens an area again without an account.
+
+**Reversal trigger:** Teams that want to work on one saved area together.
 
 ---
 
@@ -110,6 +112,43 @@ GeoPandas installs it to read and write files, which SolarSight does itself. Wit
 that Vercel allows for a Python function.
 
 **Reversal trigger:** Reading map files from users.
+
+---
+
+## ADR-09 — A home page to explain, a workspace to work
+
+**Context:** Map, table, method and results were on one page. The map was small, and the page was slow on a phone.
+
+| Option | Verdict |
+|---|---|
+| **`/` explains, `/app` is the tool with one view per question** | **Chosen.** The tool gets the whole screen, and the home page loads without the map library |
+| Everything on one page | Rejected. Nine views do not fit below each other |
+| One address per view | Rejected. Each change of view would load the page again and lose the open analysis |
+
+**Reversal trigger:** Views that need data of their own from the server.
+
+---
+
+## ADR-10 — Make the files in the browser
+
+| Option | Verdict |
+|---|---|
+| **CSV, Excel, GeoJSON, KML and ZIP in the browser** | **Chosen.** They hold the assumptions of the visitor and need no second analysis. One small package (`fflate`) packs them |
+| Files from the API | Rejected. It would have to compute the area again for each file |
+
+**Tradeoff accepted:** The Excel file is written by our own code, with plain cells and no charts. Its test opens it
+again, and the printed report has the charts.
+
+**Reversal trigger:** Reports that need charts inside Excel.
+
+---
+
+## ADR-11 — No aerial photo behind the roofs
+
+We found no free photo that shows single roofs and whose terms clearly allow this use without a key. Sentinel-2 is too
+coarse with 10 m per pixel. The map shows the outlines on a street map instead.
+
+**Reversal trigger:** An open aerial photo of Indian cities.
 
 ---
 

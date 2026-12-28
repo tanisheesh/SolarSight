@@ -13,8 +13,14 @@ The version after the [ISJEM article](https://doi.org/10.55041/ISJEM08720). The 
 
 ### Added
 
-- A website with a map, a ranking of all roofs, cost and payback, and downloads as CSV, GeoJSON and KML
-- An API with `/api/analyze`, `/api/places` and `/api/health`
+- A website with a home page and a workspace with nine views: map, roofs, shade, charts, sunlight, budget, open land,
+  check and report
+- Downloads of every part as CSV, Excel, GeoJSON, KML, JSON and PNG, all together as a ZIP, and a report to print
+- The causes, directions and months of the shade on each roof
+- An analysis of open land up to 100 km² with land cover and slope
+- A comparison with measured energy from a CSV file, which stays in the browser
+- A choice of the weather year, links that open an area again, and saved analyses that can be opened
+- An API with `/api/analyze`, `/api/land`, `/api/places` and `/api/health`
 - A command line with `solarsight run` and `solarsight study`, with Excel, PNG and PDF output
 - Roofs from Google Open Buildings next to OpenStreetMap, with a correction of the shift between the two
 - Shade from the heights of the surrounding buildings

@@ -1,11 +1,27 @@
 # Using SolarSight
 
-On the website nothing has to be installed: [solarsight.tanisheesh.in](https://solarsight.tanisheesh.in). This page
-is for the command line and the API.
+## 1. Website
+
+Nothing has to be installed: [solarsight.tanisheesh.in/app](https://solarsight.tanisheesh.in/app).
+
+1. **New area.** Search for a place or type its coordinates. Move the map until the dashed line surrounds the roofs,
+   set the width and height, and start the analysis.
+2. **Look around.** Each view has its own address, for example `/app#shade`. The filter in "Roofs" and the assumptions
+   count in all views.
+3. **Take it along.** "Report" has every file, and most views have a CSV of what they show. "Copy link" gives an address
+   that analyses the same area again. "Open a file" shows a saved `analysis.json` without a new analysis.
+
+To compare the estimates with real systems, "Check" reads a CSV file in the browser:
+
+| Column | Content |
+|---|---|
+| `id`, or `latitude` and `longitude` | Which roof |
+| `kwh_per_kw` | Energy of one installed kilowatt in a year |
+| `annual_kwh`, instead of `kwh_per_kw` | Energy of the roof in a year, if panels cover its whole usable part |
 
 ---
 
-## 1. Command line
+## 2. Command line
 
 Install it as described in [SETUP.md](SETUP.md), then:
 
@@ -23,6 +39,7 @@ The four numbers are west, south, east and north in degrees. The folder then hol
 | `--title TEXT` | from the folder | Name of the area in the report |
 | `--usable-fraction N` | 0.7 | Part of a roof that can hold panels, 0 to 1 |
 | `--tilt N` | from the latitude | Tilt of the panels in degrees |
+| `--year N` | the last full year | Year of the weather and the satellite images, from 2019 |
 | `--cost-per-kw N` | 50000 | Rupees per installed kilowatt |
 | `--tariff N` | 8 | Rupees per kilowatt-hour saved |
 
@@ -32,14 +49,15 @@ If west is negative, write `--bbox=-3.71,40.41,-3.70,40.42`, with an equals sign
 
 ---
 
-## 2. API
+## 3. API
 
 Base address `https://solarsight.tanisheesh.in`. No key is needed. The full description is at
 [/api-docs](https://solarsight.tanisheesh.in/api-docs) and as JSON at `/api/openapi.json`.
 
 | Request | Inputs | Answer |
 |---|---|---|
-| `GET /api/analyze` | `west`, `south`, `east`, `north`. Optional: `usable_fraction` (0.1 to 1), `tilt` (0 to 60) | The analysis, with the roofs as GeoJSON |
+| `GET /api/analyze` | `west`, `south`, `east`, `north`. Optional: `usable_fraction` (0.1 to 1), `tilt` (0 to 60), `year` (from 2019) | The analysis, with the roofs as GeoJSON |
+| `GET /api/land` | The same corners, up to 100 km². Optional: `tilt`, `year` | Sunlight, land cover and the area that is not steep |
 | `GET /api/places` | `q`, 2 to 120 characters | Places with that name |
 | `GET /api/health` | none | 200 when everything is set up, otherwise 503 |
 
@@ -60,13 +78,13 @@ An answer, shortened:
 
 ---
 
-## 3. Errors and limits
+## 4. Errors and limits
 
 Errors have the form `{"error": "..."}`.
 
 | Status | Reason |
 |---|---|
-| 400 | An input is missing or wrong, or the area is larger than 1 km² |
+| 400 | An input is missing or wrong, or the area is too large (1 km² for roofs, 100 km² for land) |
 | 404 | No building was found in the area |
 | 429 | More than 20 analyses or 100 searches in an hour. `Retry-After` says how long to wait |
 | 502 | A data source did not answer. Try again in a few minutes |

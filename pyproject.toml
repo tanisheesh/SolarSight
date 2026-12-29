@@ -3,7 +3,7 @@ name = "solarsight"
 version = "1.0"
 description = "Rank the rooftops of a neighbourhood by the solar energy they can produce, from free satellite and map data."
 readme = "README.md"
-requires-python = ">=3.12,<3.14"
+requires-python = ">=3.15,<3.16"
 license = "GPL-3.0-or-later"
 license-files = ["LICENSE"]
 authors = [{ name = "Tanish Poddar", email = "hi@tanisheesh.in" }]
